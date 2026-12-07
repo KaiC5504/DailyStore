@@ -104,9 +104,9 @@ Corner radii: hero 28, cards 20, tiles 14, buttons and capsules fully round.
 - `Theme.display` (black, compressed, uppercase) is retired.
 - Skin names split into collection (serif, first line) and weapon (sans, dim, second
   line), as in the prototype, so long names never run to three lines. The catalog only
-  has the full name, so the split is done in the view layer (shared by app and widget):
+  has the full name, so the split is done in ValorantCore (`SkinName`, shared by app and widget):
   if the name ends with a gun's name from a fixed list (Classic, Shorty, Frenzy, Ghost,
-  Sheriff, Stinger, Spectre, Bucky, Judge, Bulldog, Guardian, Phantom, Vandal, Marshal,
+  Sheriff, Bandit, Stinger, Spectre, Bucky, Judge, Bulldog, Guardian, Phantom, Vandal, Marshal,
   Outlaw, Operator, Ares, Odin), that is the weapon line and the rest is the collection.
   Anything else is a melee: the full name on the first line and "Melee" on the second.
   My call; it needs no data change.

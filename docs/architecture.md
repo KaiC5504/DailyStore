@@ -37,7 +37,7 @@ ios/
     MatchesModel.swift         @Observable match state: archive, paging, rank, stats, filter
     MatchesView.swift          Matches tab: rank card, RR trend, form, stats, filter chips, match cards
     MatchDetailView.swift      match detail, RoundSheet (kill feed, loadouts), PlayerMatchSheet
-    Components.swift           AmbientBackground, RemoteImage, PriceTag, TierBadge,
+    Components.swift           PageBackground, RemoteImage, PriceTag, TierBadge,
                                CountdownChip, ScreenTitle, FitPage, FillGrid, LoopingVideo
     LoginView.swift            WKWebView Riot login, harvests cookies
     DemoData.swift             DEBUG sample store, twelve generated matches, rank and RR history

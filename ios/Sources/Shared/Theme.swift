@@ -5,7 +5,7 @@ enum Theme {
     static let surface = Color(rgbaHex: "1A1A1D")
     static let text = Color(rgbaHex: "F4F1EA")
     static let textDim = Color(rgbaHex: "A8A49C")
-    static let textFaint = text.opacity(0.38)
+    static let textFaint = text.opacity(0.52)
     static let hairline = text.opacity(0.12)
     static let hairlineStrong = text.opacity(0.2)
     static let heart = Color(rgbaHex: "E5484D")
@@ -30,7 +30,7 @@ enum Theme {
     static let eyebrow = Font.system(size: 11.5, weight: .semibold)
     static let eyebrowTracking: CGFloat = 1.15
 
-    /// Tier colour for text. Premium's and Select's own colours fall under 4.5:1 on the dark ground.
+    /// Tier colour for text. Premium's own colour falls under 4.5:1 on the surface; Select is lightened with it.
     static func tierText(_ hex: String) -> Color {
         switch hex.prefix(6).lowercased() {
         case "d1548d": Color(rgbaHex: "E06A9F")

@@ -7,6 +7,10 @@ import Testing
         #expect(SkinName("Radiant Entertainment System Operator").collection == "Radiant Entertainment System")
     }
 
+    @Test func banditIsAGun() {
+        #expect(SkinName("Crash Out Bandit") == SkinName(collection: "Crash Out", weapon: "Bandit"))
+    }
+
     @Test func meleeKeepsFullName() {
         #expect(SkinName("Kuronami no Yaiba") == SkinName(collection: "Kuronami no Yaiba", weapon: "Melee"))
         #expect(SkinName("Butterfly Knife").weapon == "Melee")

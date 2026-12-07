@@ -143,6 +143,7 @@ struct WishlistHeart: View {
             .foregroundStyle(isOn ? Theme.heart : Theme.textDim)
             .contentTransition(.symbolEffect(.replace))
             .frame(width: 44, height: 44)
+            .contentShape(.rect)
     }
 }
 

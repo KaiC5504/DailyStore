@@ -126,6 +126,8 @@ jobs:
           shoot 09-widgets 8 -DemoWidgets YES
           ls -la shots
 
+      # simctl launch returns once the process starts, so a crash on launch (a failed DEBUG
+      # assert included) only shows up as a report here, and has to fail the run from here.
       - name: Collect crash reports
         if: always()
         run: |
@@ -135,6 +137,7 @@ jobs:
             echo "CRASHES FOUND:"
             ls -la shots/crashes
             head -60 shots/crashes/* || true
+            exit 1
           else
             echo "no crash reports"
           fi

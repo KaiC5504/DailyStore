@@ -58,7 +58,7 @@ Screenshot names: `01-first-launch` (real, signed-out), then demo mode `02-today
 cd ios/Packages/ValorantCore && swift test
 ```
 
-101 tests as of the skin-name split (Swift Testing, `@Test`). Fixtures are in
+102 tests as of the skin-name split (Swift Testing, `@Test`). Fixtures are in
 `Tests/ValorantCoreTests/Support.swift` and `MatchFixtures.swift` (hand-written matches in
 the real shape; the repo is public, so never commit real match JSON with other players'
 names). `StatsFixtures.swift` is one hand-built 4-round 2v2 whose every stat is worked out
