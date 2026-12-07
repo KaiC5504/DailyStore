@@ -52,7 +52,7 @@ struct NightMarketView: View {
                     }
                 }
             }
-            .background(AmbientBackground(tint: Theme.violet, secondary: Theme.accent))
+            .background(PageBackground())
             .navigationDestination(for: SkinRoute.self) { route in
                 SkinDetailView(route: route, entranceDelay: 0.45)
                     .navigationTransition(.zoom(sourceID: route.levelID, in: zoom))

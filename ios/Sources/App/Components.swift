@@ -2,31 +2,9 @@ import AVFoundation
 import SwiftUI
 import ValorantCore
 
-/// Slowly drifting mesh behind every screen, tinted by what the screen is showing.
-struct AmbientBackground: View {
-    var tint: Color = Theme.accent
-    var secondary: Color = Theme.violet
-
+struct PageBackground: View {
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
-            let t = Float(context.date.timeIntervalSinceReferenceDate)
-            let drift = SIMD2<Float>(0.08 * sin(t * 0.21), 0.06 * cos(t * 0.17))
-            MeshGradient(
-                width: 3, height: 3,
-                points: [
-                    [0, 0], [0.5, 0], [1, 0],
-                    [0, 0.5], SIMD2<Float>(0.5, 0.45) + drift, [1, 0.55],
-                    [0, 1], [0.5, 1], [1, 1],
-                ],
-                colors: [
-                    secondary.opacity(0.55), Theme.ink, tint.opacity(0.35),
-                    Theme.ink, tint.opacity(0.22), Theme.ink,
-                    Theme.ink, secondary.opacity(0.25), Theme.ink,
-                ]
-            )
-        }
-        .overlay(Theme.ink.opacity(0.35))
-        .ignoresSafeArea()
+        Theme.ground.ignoresSafeArea()
     }
 }
 
@@ -89,11 +67,12 @@ struct TierBadge: View {
         if let tier {
             HStack(spacing: 5) {
                 RemoteImage(url: tier.icon).frame(width: 14, height: 14)
-                Text(tier.name.uppercased())
-                    .font(Theme.label(10))
-                    .tracking(1.2)
+                Text(tier.name)
+                    .font(Theme.eyebrow)
+                    .tracking(Theme.eyebrowTracking)
+                    .textCase(.uppercase)
             }
-            .foregroundStyle(Color(rgbaHex: tier.color))
+            .foregroundStyle(Theme.tierText(tier.color))
         }
     }
 }
@@ -106,22 +85,31 @@ struct CountdownChip: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: systemImage).font(.system(size: 11, weight: .bold))
-            Text(label.uppercased()).font(Theme.label(10)).tracking(1)
-            if end > Date() {
-                if end.timeIntervalSinceNow > 86_400 {
-                    Text(end, style: .relative).font(.system(size: 13, weight: .heavy).monospacedDigit())
+            Image(systemName: systemImage)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.textDim)
+            Text(label)
+                .font(Theme.eyebrow)
+                .tracking(Theme.eyebrowTracking)
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.textDim)
+            Group {
+                if end > Date() {
+                    if end.timeIntervalSinceNow > 86_400 {
+                        Text(end, style: .relative)
+                    } else {
+                        Text(timerInterval: Date()...end, countsDown: true)
+                    }
                 } else {
-                    Text(timerInterval: Date()...end, countsDown: true)
-                        .font(.system(size: 13, weight: .heavy).monospacedDigit())
+                    Text("now")
                 }
-            } else {
-                Text("now").font(.system(size: 13, weight: .heavy))
             }
+            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+            .foregroundStyle(Theme.text)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .glassEffect(.regular, in: .capsule)
+        .overlay(Capsule().strokeBorder(Theme.hairlineStrong, lineWidth: 1))
     }
 }
 
@@ -130,14 +118,15 @@ struct ScreenTitle: View {
     let title: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(kicker.uppercased())
-                .font(Theme.label(11))
-                .tracking(2.4)
-                .foregroundStyle(Theme.accent)
-            Text(title.uppercased())
-                .font(Theme.display(52))
-                .foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(kicker)
+                .font(Theme.eyebrow)
+                .tracking(Theme.eyebrowTracking)
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.textDim)
+            Text(title)
+                .font(Theme.serif(46))
+                .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
@@ -150,11 +139,10 @@ struct WishlistHeart: View {
 
     var body: some View {
         Image(systemName: isOn ? "heart.fill" : "heart")
-            .font(.system(size: 14, weight: .bold))
-            .foregroundStyle(isOn ? Theme.accent : .white.opacity(0.7))
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(isOn ? Theme.heart : Theme.textDim)
             .contentTransition(.symbolEffect(.replace))
-            .padding(9)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .frame(width: 44, height: 44)
     }
 }
 
@@ -162,10 +150,9 @@ struct WishlistHeart: View {
 struct OwnedBadge: View {
     var body: some View {
         Image(systemName: "checkmark.seal.fill")
-            .font(.system(size: 14, weight: .bold))
+            .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(Theme.owned)
-            .padding(9)
-            .glassEffect(.regular.tint(Theme.owned.opacity(0.18)), in: .circle)
+            .frame(width: 44, height: 44)
     }
 }
 

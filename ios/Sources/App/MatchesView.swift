@@ -51,7 +51,7 @@ struct MatchesView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(AmbientBackground(tint: rankColor, secondary: Theme.violet))
+            .background(PageBackground())
             .navigationDestination(for: MatchRoute.self) { route in
                 MatchDetailView(id: route.id)
                     .navigationTransition(.zoom(sourceID: route.id, in: zoom))
@@ -87,10 +87,6 @@ struct MatchesView: View {
 
     private var selected: Binding<MatchesSection> {
         Binding(get: { section ?? .history }, set: { new in withAnimation(.smooth) { section = new } })
-    }
-
-    private var rankColor: Color {
-        matches.rank.flatMap { matches.assets?.tier($0.tier) }.map { Color(rgbaHex: $0.color) } ?? Theme.accent
     }
 
     private var pages: some View {

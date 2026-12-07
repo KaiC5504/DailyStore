@@ -28,7 +28,7 @@ struct BundlesView: View {
                     }
                 }
             }
-            .background(AmbientBackground(tint: Theme.accent, secondary: .cyan.opacity(0.6)))
+            .background(PageBackground())
             .navigationDestination(for: FeaturedBundle.self) { bundle in
                 BundleDetailView(bundle: bundle)
                     .navigationTransition(.zoom(sourceID: bundle.id, in: zoom))
@@ -140,7 +140,7 @@ struct BundleDetailView: View {
             .padding(.bottom, 40)
         }
         .scrollIndicators(.hidden)
-        .background(AmbientBackground())
+        .background(PageBackground())
         .navigationBarTitleDisplayMode(.inline)
     }
 

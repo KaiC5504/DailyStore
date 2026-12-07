@@ -2,15 +2,19 @@
 
 ## Language
 
-- iOS 26 Liquid Glass, dark only (`preferredColorScheme(.dark)`). Native `glassEffect`,
-  `GlassEffectContainer`, `.buttonStyle(.glass/.glassProminent)`.
-- Every screen sits on `AmbientBackground`: a slowly drifting `MeshGradient` tinted by what
-  the screen shows (Today tints to the most expensive skin's tier colour).
-- Tier colour drives each card's glow, tint and shadow (`Catalog.tierColor`).
-- Type: `Theme.display` (black, compressed width, uppercase) for titles and skin names;
-  `Theme.label` (bold, expanded, tracked) for kickers and badges. Accent red
-  `Theme.accent`, violet `Theme.violet`, gold `Theme.newItem` for items not on
-  valorant-api.com yet.
+- The app is moving to the Gallery design one screen at a time; the spec is
+  `docs/superpowers/specs/2026-12-08-gallery-redesign-design.md`. Screens not yet moved still
+  use the older glass cards and `Theme.display`.
+- Dark only (`preferredColorScheme(.dark)`). Every screen sits on `PageBackground`, the flat
+  `Theme.ground`. Cards are solid `Theme.surface` with a `Theme.hairline` border; glass stays
+  in the system chrome (tab bar, toolbars, sheets).
+- Type: Instrument Serif (`Theme.serif`, bundled in the app and the widget) for screen titles
+  and skin names; SF sans for everything else; small uppercase eyebrow labels
+  (`Theme.eyebrow`, tracked `Theme.eyebrowTracking`). Text is ivory `Theme.text`, secondary
+  `Theme.textDim`.
+- Colour carries meaning only: tier text via `Theme.tierText`, `Theme.win`/`Theme.loss`,
+  `Theme.heart`, gold `Theme.newItem` for items not on valorant-api.com yet. The tab bar is
+  the system `TabView` tinted ivory with outline symbols.
 - Motion everywhere: cards deal in with a 3D rotate on appear, Night Market cards flip,
   zoom navigation transitions from card to detail, pulsing/breathing SF Symbols,
   press-scale buttons (`PressableStyle`), haptics on reveal and wishlist.

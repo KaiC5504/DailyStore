@@ -66,7 +66,7 @@ struct WishlistView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
-            .background(AmbientBackground(tint: Theme.accent, secondary: .pink.opacity(0.5)))
+            .background(PageBackground())
             .searchable(text: $query, prompt: "Search all skins")
             .navigationDestination(for: SkinRoute.self) { SkinDetailView(route: $0) }
         }

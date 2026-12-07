@@ -43,7 +43,7 @@ struct TodayView: View {
                     }
                 }
             }
-            .background(AmbientBackground(tint: topTint))
+            .background(PageBackground())
             .navigationDestination(for: SkinRoute.self) { route in
                 SkinDetailView(route: route, entranceDelay: 0.45)
                     .navigationTransition(.zoom(sourceID: route.levelID, in: zoom))
@@ -61,11 +61,6 @@ struct TodayView: View {
             path.append(SkinRoute(levelID: offers[index - 1].itemID, price: offers[index - 1].cost))
         }
         #endif
-    }
-
-    private var topTint: Color {
-        guard let first = model.snapshot?.storefront.daily.max(by: { $0.cost < $1.cost }) else { return Theme.accent }
-        return model.catalog.tierColor(first.itemID)
     }
 
     private var header: some View {

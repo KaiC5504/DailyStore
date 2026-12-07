@@ -32,7 +32,7 @@ struct MapPage: View {
             .animation(.smooth, value: tab)
         }
         .scrollIndicators(.hidden)
-        .background(AmbientBackground(tint: Theme.defense, secondary: Theme.violet))
+        .background(PageBackground())
     }
 
     private func hero(_ career: CareerStats) -> some View {

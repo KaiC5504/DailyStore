@@ -55,7 +55,7 @@ struct MatchDetailView: View {
         }
         .scrollIndicators(.hidden)
         .ignoresSafeArea(edges: .top)
-        .background(AmbientBackground(tint: match.map { $0.outcome(for: me).color } ?? Theme.accent, secondary: Theme.violet))
+        .background(PageBackground())
         .sheet(item: $round) { round in
             if let match { RoundSheet(match: match, round: round, me: me) }
         }

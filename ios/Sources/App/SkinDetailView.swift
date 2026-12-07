@@ -35,7 +35,7 @@ struct SkinDetailView: View {
             .padding(.bottom, 48)
         }
         .scrollIndicators(.hidden)
-        .background(AmbientBackground(tint: color, secondary: color.opacity(0.6)))
+        .background(PageBackground())
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.75).delay(entranceDelay)) { appeared = true }

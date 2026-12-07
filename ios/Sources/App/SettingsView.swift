@@ -49,7 +49,7 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(AmbientBackground(tint: Theme.violet, secondary: Theme.accent.opacity(0.5)))
+            .background(PageBackground())
             .navigationTitle("Settings")
             .confirmationDialog("Sign out of Riot?", isPresented: $confirmSignOut, titleVisibility: .visible) {
                 Button("Sign out", role: .destructive) { Task { await model.signOut() } }

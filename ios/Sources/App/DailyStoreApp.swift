@@ -21,7 +21,7 @@ struct DailyStoreApp: App {
                 .environment(model)
                 .environment(model.matches)
                 .preferredColorScheme(.dark)
-                .tint(Theme.accent)
+                .tint(Theme.text)
                 .task { await model.start() }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
@@ -60,28 +60,28 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            Tab("Today", systemImage: "sparkles", value: AppTab.today) {
+            Tab("Today", systemImage: "bag", value: AppTab.today) {
                 TodayView()
             }
             // The Night Market lives behind the bar on Today; its unrevealed cards still count here.
             .badge(model.snapshot?.storefront.nightMarket.map { offers in
                 offers.filter { !model.isRevealed($0) }.count
             } ?? 0)
-            Tab("Bundles", systemImage: "shippingbox.fill", value: AppTab.bundles) {
+            Tab("Bundles", systemImage: "square.stack.3d.up", value: AppTab.bundles) {
                 BundlesView()
             }
-            Tab("Matches", systemImage: "list.bullet.rectangle.portrait.fill", value: AppTab.matches) {
+            Tab("Matches", systemImage: "scope", value: AppTab.matches) {
                 MatchesView()
             }
-            Tab("Wishlist", systemImage: "heart.fill", value: AppTab.wishlist) {
+            Tab("Wishlist", systemImage: "heart", value: AppTab.wishlist) {
                 WishlistView()
             }
             .badge(model.wishlistHits.count)
-            Tab("Settings", systemImage: "gearshape.fill", value: AppTab.settings) {
+            Tab("Settings", systemImage: "slider.horizontal.3", value: AppTab.settings) {
                 SettingsView()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .background(Theme.ink)
+        .background(Theme.ground)
     }
 }

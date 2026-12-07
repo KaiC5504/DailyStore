@@ -33,7 +33,7 @@ struct AgentPage: View {
             .animation(.smooth, value: tab)
         }
         .scrollIndicators(.hidden)
-        .background(AmbientBackground(tint: agent?.tint ?? Theme.violet, secondary: Theme.violet))
+        .background(PageBackground())
     }
 
     private func hero(_ career: CareerStats, _ agent: MatchAssets.AgentInfo?) -> some View {

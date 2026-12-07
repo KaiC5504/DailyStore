@@ -1,16 +1,43 @@
 import SwiftUI
 
 enum Theme {
-    static let accent = Color(red: 1.0, green: 0.275, blue: 0.333)
-    static let ink = Color(red: 0.035, green: 0.035, blue: 0.07)
-    static let inkRaised = Color(red: 0.08, green: 0.075, blue: 0.14)
-    static let violet = Color(red: 0.47, green: 0.33, blue: 1.0)
-    static let textDim = Color.white.opacity(0.62)
-    static let textFaint = Color.white.opacity(0.38)
+    static let ground = Color(rgbaHex: "101012")
+    static let surface = Color(rgbaHex: "1A1A1D")
+    static let text = Color(rgbaHex: "F4F1EA")
+    static let textDim = Color(rgbaHex: "A8A49C")
+    static let textFaint = text.opacity(0.38)
+    static let hairline = text.opacity(0.12)
+    static let hairlineStrong = text.opacity(0.2)
+    static let heart = Color(rgbaHex: "E5484D")
 
-    static let cardRadius: CGFloat = 26
-    static let chipRadius: CGFloat = 14
+    static let accent = Color(red: 1.0, green: 0.275, blue: 0.333)
+    static let ink = ground
+    static let inkRaised = surface
+    static let violet = Color(red: 0.47, green: 0.33, blue: 1.0)
+
+    static let heroRadius: CGFloat = 28
+    static let cardRadius: CGFloat = 20
+    static let tileRadius: CGFloat = 14
+    static let chipRadius = tileRadius
     static let gutter: CGFloat = 16
+
+    /// Fixed size like the other fonts, so the pages that must fit one screen don't grow with Dynamic Type.
+    static func serif(_ size: CGFloat, italic: Bool = false) -> Font {
+        .custom(italic ? "InstrumentSerif-Italic" : "InstrumentSerif-Regular", fixedSize: size)
+    }
+
+    /// Small uppercase labels above titles and values; pair with `eyebrowTracking` and `.textCase(.uppercase)`.
+    static let eyebrow = Font.system(size: 11.5, weight: .semibold)
+    static let eyebrowTracking: CGFloat = 1.15
+
+    /// Tier colour for text. Premium's and Select's own colours fall under 4.5:1 on the dark ground.
+    static func tierText(_ hex: String) -> Color {
+        switch hex.prefix(6).lowercased() {
+        case "d1548d": Color(rgbaHex: "E06A9F")
+        case "5a9fe2": Color(rgbaHex: "6AABEA")
+        default: Color(rgbaHex: hex)
+        }
+    }
 
     static func display(_ size: CGFloat) -> Font {
         .system(size: size, weight: .black).width(.compressed)
@@ -26,8 +53,8 @@ enum Theme {
     /// Items Riot sells that valorant-api.com hasn't published yet.
     static let newItem = Color(red: 0.95, green: 0.78, blue: 0.38)
     static let owned = Color(red: 0.36, green: 0.9, blue: 0.7)
-    static let win = Color(red: 0.3, green: 0.85, blue: 0.78)
-    static let loss = Color(red: 1.0, green: 0.36, blue: 0.42)
+    static let win = Color(rgbaHex: "7FD8C6")
+    static let loss = Color(rgbaHex: "F0868C")
     static let attack = Color(red: 1.0, green: 0.54, blue: 0.36)
     static let defense = Color(red: 0.36, green: 0.72, blue: 1.0)
     static let ability = Color(red: 0.78, green: 0.61, blue: 0.95)
