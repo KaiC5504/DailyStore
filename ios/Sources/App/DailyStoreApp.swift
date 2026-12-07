@@ -8,6 +8,11 @@ struct DailyStoreApp: App {
     init() {
         // Skin art is large and re-requested on every screen; AsyncImage goes through the shared cache.
         URLCache.shared = URLCache(memoryCapacity: 64 << 20, diskCapacity: 400 << 20)
+        #if DEBUG
+        // Font.custom falls back to the system font without a word, so a font dropped from the
+        // bundle would only show as "nothing changed". This stops the CI launch screenshot instead.
+        assert(UIFont(name: "InstrumentSerif-Regular", size: 12) != nil, "Instrument Serif is not in the bundle")
+        #endif
     }
 
     var body: some Scene {

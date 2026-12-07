@@ -35,6 +35,9 @@ targets:
     sources:
       - path: Sources/App
       - path: Sources/Shared
+      # The widget lists the same folder: an extension can't load fonts from the app's bundle.
+      - path: Resources/Fonts
+        buildPhase: resources
     dependencies:
       - package: ValorantCore
       - target: DailyStoreWidget
@@ -62,6 +65,9 @@ targets:
         # "Missing Compliance".
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
+        UIAppFonts:
+          - InstrumentSerif-Regular.ttf
+          - InstrumentSerif-Italic.ttf
         KeychainAccessGroup: $(AppIdentifierPrefix)com.kaichuan.dailystore.shared
         UIBackgroundModes:
           - fetch
@@ -86,6 +92,8 @@ targets:
     sources:
       - path: Sources/Widget
       - path: Sources/Shared
+      - path: Resources/Fonts
+        buildPhase: resources
     dependencies:
       - package: ValorantCore
     settings:
@@ -104,6 +112,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         KeychainAccessGroup: $(AppIdentifierPrefix)com.kaichuan.dailystore.shared
+        UIAppFonts:
+          - InstrumentSerif-Regular.ttf
+          - InstrumentSerif-Italic.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
