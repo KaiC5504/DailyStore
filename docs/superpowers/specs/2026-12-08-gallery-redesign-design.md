@@ -30,7 +30,8 @@ motion that develops things into place rather than dealing or pulsing them.
   shows today stays, restyled**, even where a section below doesn't list it; the
   sections describe layout and emphasis, not a complete field list.
 - No light mode. The app stays dark only.
-- No new features. Things the prototype faked (search, act picker) keep their current
+- No new features, with one exception the owner chose: tappable hearts on Today and
+  Night Market cards. Things the prototype faked (search, act picker) keep their current
   behaviour.
 
 ## Anti-goals
@@ -152,7 +153,7 @@ Top to bottom inside `FitPage`:
    live, as today.
 7. The "Updated … · pull to refresh" line, dim, at the bottom.
 
-Hearts on Today cards: **open, the owner's call** (see "Open question" below).
+Hearts on Today cards are buttons (see "Hearts on Today cards" below).
 
 The separate wishlist-hit banner on Today is removed (the Wishlist screen keeps its own); the hero placement and filled heart carry
 that. If two or more store skins are wishlisted, the priciest takes the hero and the rest
@@ -251,16 +252,25 @@ Each slice is one TestFlight build with test steps for the phone.
    its sheets.
 6. Widget, then `docs/ui-design.md` rewritten to describe the Gallery language.
 
-## Open question
+## Hearts on Today cards (owner's pick: tappable)
 
-**Hearts on Today cards.** Today a heart shows only on wishlisted skins and can't be
-tapped; wishlisting happens in skin detail and the Wishlist tab. Options:
+Before this, a heart showed only on wishlisted skins and couldn't be tapped. The owner
+chose tappable hearts on every card, the one new behaviour in this redesign:
 
-- **A. Marker only (current behaviour):** filled heart on wishlisted skins, nothing on
-  the rest. Cleanest wall on the usual no-hit day; no gesture conflict with the tilt.
-- **B. Tappable on every card:** outline heart on each card, tap to add or remove from
-  Today, with the burst. This is what the prototype did; it adds a feature and needs the
-  heart to win over the card tap, the tilt and pull-to-refresh.
+- Every Today card (hero and the three small ones) has a heart button in a corner: an
+  outline in dim ivory when the skin isn't wishlisted, filled red when it is. The hit
+  area is at least 44 pt.
+- Tapping it toggles the wishlist through the same model call skin detail uses, with the
+  burst animation and a light haptic on add, and a plain fade back to outline on remove.
+  It updates the Wishlist tab, its badge and the widget exactly as a toggle in skin
+  detail does.
+- The heart's tap wins over the card's tap (which opens skin detail), and touching the
+  heart does not tilt the hero or start pull-to-refresh.
+- Adding the hero's skin changes its eyebrow to "· on your wishlist". The hero does not
+  swap to another skin while the screen is open; the hero choice is made when the store
+  loads or refreshes, so a tap never moves cards under the finger.
+- Night Market cards get the same heart once revealed.
+- Owned skins never appear in the store, so the owned seal does not apply here.
 
 ## Left to the builder
 
