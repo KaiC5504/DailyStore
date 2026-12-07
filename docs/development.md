@@ -2,7 +2,8 @@
 
 ## The machine
 
-Windows 11, no Mac. Tools on the owner's machine:
+Windows 11, plus a Mac reached over `ssh mac` when one is available (the global mac-mini
+skill says which Mac it is and what it can run). Tools on the owner's machine:
 
 - Swift 6.4 for Windows. It builds and tests `ios/Packages/ValorantCore` (pure Swift, no
   UIKit). It cannot build the app.
@@ -43,6 +44,17 @@ A CI round takes 11 minutes and a signed build about 20, so:
 4. Tell the owner the build number, what changed, how it works, and test steps.
 
 The owner has authorised steps 1-4 without asking each time. Chain commands with `&&`.
+
+With the Mac, screenshots and phone checks don't wait for CI or TestFlight.
+`scripts/mac.py` builds the committed HEAD there (`--wip` for the working tree):
+```
+python scripts/mac.py shots [--only 02-today,11-matches]   # the compile check's screens, to build/mac-shots/
+python scripts/mac.py sim --demo-tab matches --arg DemoMatch=1 --name match
+python scripts/mac.py phone [--debug]    # development-signed, installed on the iPhone over the Mac's Wi-Fi
+python scripts/mac.py stop               # shut the simulator down after a batch
+```
+A `phone` install replaces the TestFlight one and keeps the login (same keychain group).
+The simulator may be unavailable on a given Mac; `mac.py` says so at once.
 
 Screenshot names: `01-first-launch` (real, signed-out), then demo mode `02-today`,
 `03-night-hidden` and `04-night-revealed` (the Night Market cover opened from Today),

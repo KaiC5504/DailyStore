@@ -27,6 +27,8 @@ GitHub has only `main`. Work branches, if any, stay local and are never pushed.
    until it says OK. Commit on `main` and push. Wait for the compile check
    (`gh run watch <id> --exit-status`). Comment- or docs-only commits get `[skip ci]`.
 2. Download the `simulator-screenshots` artifact and look at every screen you touched.
+   With the Mac, `python scripts/mac.py shots` gives the same screens sooner, and
+   `python scripts/mac.py phone` puts the build on the owner's iPhone (`docs/development.md`).
 3. `python scripts/testflight.py start` and `python scripts/testflight.py watch <id>` in
    the background. Green means Apple has processed the build. After any change to
    `testflight.yml`, run `start --dry-run` first.
