@@ -60,28 +60,23 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            Tab("Today", systemImage: "bag", value: AppTab.today) {
-                TodayView()
-            }
-            // The Night Market lives behind the bar on Today; its unrevealed cards still count here.
-            .badge(model.snapshot?.storefront.nightMarket.map { offers in
-                offers.filter { !model.isRevealed($0) }.count
-            } ?? 0)
-            Tab("Bundles", systemImage: "square.stack.3d.up", value: AppTab.bundles) {
-                BundlesView()
-            }
-            Tab("Matches", systemImage: "scope", value: AppTab.matches) {
-                MatchesView()
-            }
-            Tab("Wishlist", systemImage: "heart", value: AppTab.wishlist) {
-                WishlistView()
-            }
-            .badge(model.wishlistHits.count)
-            Tab("Settings", systemImage: "slider.horizontal.3", value: AppTab.settings) {
-                SettingsView()
-            }
+            Tab(value: AppTab.today) { TodayView() } label: { outline("Today", "bag") }
+                // The Night Market lives behind the bar on Today; its unrevealed cards still count here.
+                .badge(model.snapshot?.storefront.nightMarket.map { offers in
+                    offers.filter { !model.isRevealed($0) }.count
+                } ?? 0)
+            Tab(value: AppTab.bundles) { BundlesView() } label: { outline("Bundles", "square.stack.3d.up") }
+            Tab(value: AppTab.matches) { MatchesView() } label: { outline("Matches", "scope") }
+            Tab(value: AppTab.wishlist) { WishlistView() } label: { outline("Wishlist", "heart") }
+                .badge(model.wishlistHits.count)
+            Tab(value: AppTab.settings) { SettingsView() } label: { outline("Settings", "slider.horizontal.3") }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .background(Theme.ground)
+    }
+
+    /// TabView swaps in each symbol's .fill variant on iOS; the Gallery bar keeps them outlined.
+    private func outline(_ title: String, _ symbol: String) -> some View {
+        Label(title, systemImage: symbol).environment(\.symbolVariants, .none)
     }
 }
