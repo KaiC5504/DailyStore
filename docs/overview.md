@@ -71,6 +71,7 @@ Version is `MARKETING_VERSION` in `ios/project.yml`; the build number is picked 
 | 10 | 0.3.1 | Player names from name-service (match details send them blank); skin videos cached on disk, play with sound (mute toggle); smoother skin detail entrance from Today |
 | 11 | 1.0.0 | First full release. Mute button fixed (toggles made while a video loads are kept; button moved out of the tilt gesture); name lookups remembered per match so hidden players aren't re-asked on every open |
 | 12 | 1.0.0 | Matches stats inside the Matches tab: scope menu (act and queue) and History · Overview · Agents · Maps · Guns · Rounds sections, agent and map pages, match detail tabs (Summary, Scoreboard, Duels, Economy); per-match digests built from the archive; Performance Score shown as PS; match downloads survive leaving the tab |
+| 13 | 1.0.0 | Gallery redesign on every screen and the widget: near-black ground, Instrument Serif headlines, hairline rows; Today as one large card plus three small ones; tappable hearts on Today and Night Market cards; an un-hearted Wishlist row stays dimmed until the tab is left |
 
 ## Known limitations
 
