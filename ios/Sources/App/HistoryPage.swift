@@ -11,7 +11,7 @@ struct HistoryPage: View {
         var games: [(index: Int, summary: MatchSummary)]
     }
 
-    /// The shown games split by calendar day, keeping each card's position for its deal-in delay.
+    /// The shown games split by calendar day, keeping each row's position for its entrance delay.
     private var days: [Day] {
         let calendar = Calendar.current
         var days: [Day] = []
@@ -27,45 +27,60 @@ struct HistoryPage: View {
     }
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 12) {
+        LazyVStack(alignment: .leading, spacing: 0) {
             if case let .failed(message) = matches.phase {
-                Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.orange)
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.loss)
                     .padding(12)
-                    .glassEffect(.regular.tint(.orange.opacity(0.15)), in: .rect(cornerRadius: Theme.chipRadius))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .galleryCard(radius: Theme.tileRadius)
+                    .padding(.top, 14)
             }
             if let rank = matches.rank {
-                RankCard(rank: rank, updates: matches.updates)
+                RankBlock(rank: rank, updates: matches.updates)
+                    .padding(.top, 18)
+                    .develop()
             }
             if matches.summaries.isEmpty && matches.pending.isEmpty {
                 if matches.phase == .syncing {
-                    HStack(spacing: 10) {
-                        ProgressView().tint(.white)
-                        Text("Loading your matches…").font(.subheadline.weight(.semibold))
+                    Text("Loading your matches…")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.textDim)
+                        .padding(.top, 20)
+                    ForEach(0..<3, id: \.self) { _ in
+                        HStack(spacing: 14) {
+                            Skeleton(radius: Theme.tileRadius).frame(width: 92, height: 56)
+                            VStack(alignment: .leading, spacing: 8) {
+                                Skeleton(radius: 4).frame(width: 110, height: 18)
+                                Skeleton(radius: 4).frame(width: 160, height: 11)
+                            }
+                        }
+                        .frame(height: 78)
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .glassEffect(.regular, in: .capsule)
                 } else {
                     ContentUnavailableView("No matches yet", systemImage: "scope",
                                            description: Text("Play a game, then pull down to refresh."))
                         .padding(.top, 20)
                 }
             } else if matches.filtered.isEmpty && matches.shownPending.isEmpty {
-                EmptyScope()
+                EmptyScope().padding(.top, 18)
             }
             ForEach(matches.shownPending) { entry in
-                PendingMatchCard(entry: entry)
+                PendingMatchRow(entry: entry)
             }
             ForEach(days) { day in
                 DayHeader(day: day.id, games: day.games.map(\.summary))
-                    .padding(.top, 6)
+                    .padding(.top, 20)
+                    .padding(.bottom, 2)
+                    .develop(delay: 0.08)
                 ForEach(day.games, id: \.summary.id) { index, summary in
                     NavigationLink(value: MatchRoute(id: summary.id)) {
-                        MatchCard(summary: summary, index: index)
+                        MatchRow(summary: summary)
                             .matchedTransitionSource(id: summary.id, in: zoom)
                     }
-                    .buttonStyle(PressableStyle())
+                    .buttonStyle(RowPressStyle())
+                    .develop(delay: 0.12 + Double(min(index, 6)) * 0.07)
                     .onAppear {
                         if summary.id == matches.shown.last?.id { Task { await matches.loadMore() } }
                     }
@@ -79,24 +94,33 @@ struct HistoryPage: View {
     private var footer: some View {
         if matches.loadingOlder {
             HStack(spacing: 8) {
-                ProgressView().tint(.white)
-                Text("Asking Riot for older games…").font(.footnote.weight(.semibold))
+                ProgressView().controlSize(.small).tint(Theme.textDim)
+                Text("Asking Riot for older games…").font(.system(size: 13, weight: .medium))
             }
             .foregroundStyle(Theme.textDim)
             .frame(maxWidth: .infinity)
-            .padding(.top, 8)
+            .padding(.top, 14)
         } else if matches.reachedEnd, matches.shown.count == matches.filtered.count, !matches.summaries.isEmpty {
             Text("That's everything Riot still lists. Every game loaded here stays saved on this iPhone.")
                 .font(.caption)
                 .foregroundStyle(Theme.textFaint)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-                .padding(.top, 8)
+                .padding(.top, 14)
         }
     }
 }
 
-/// "TODAY 3W 1L · +38 RR · 1.58 K/D"
+/// Rows dim while pressed rather than shrinking, so a list doesn't wobble under the finger.
+struct RowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.65 : 1)
+            .animation(.easeOut(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
+/// "Today" in italic serif, the day's record at the right.
 private struct DayHeader: View {
     let day: Date
     let games: [MatchSummary]
@@ -105,108 +129,119 @@ private struct DayHeader: View {
         let calendar = Calendar.current
         if calendar.isDateInToday(day) { return "Today" }
         if calendar.isDateInYesterday(day) { return "Yesterday" }
-        return day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        return day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
     }
 
-    private var rest: String {
+    private var record: String {
+        let wins = games.filter { $0.outcome.isWin }.count
+        let losses = games.filter { $0.outcome == .loss }.count
+        var parts = ["\(wins)W \(losses)L"]
         let rr = games.compactMap(\.rrEarned)
+        if !rr.isEmpty { parts.append("\(StatText.signed(rr.reduce(0, +))) RR") }
         let kills = games.reduce(0) { $0 + $1.kills }
         let deaths = games.reduce(0) { $0 + $1.deaths }
-        let kd = "\(StatText.kd(Double(kills) / Double(max(deaths, 1)))) K/D"
-        guard !rr.isEmpty else { return "· " + kd }
-        return "· \(StatText.signed(rr.reduce(0, +))) RR · " + kd
+        parts.append("\(StatText.kd(Double(kills) / Double(max(deaths, 1)))) K/D")
+        return parts.joined(separator: " · ")
     }
 
     var body: some View {
-        HStack(spacing: 6) {
-            Text(title.uppercased()).foregroundStyle(.white)
-            Text("\(games.filter { $0.outcome.isWin }.count)W").foregroundStyle(Theme.win)
-            Text("\(games.filter { $0.outcome == .loss }.count)L").foregroundStyle(Theme.loss)
-            Text(rest.uppercased()).foregroundStyle(Theme.textDim).lineLimit(1)
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(Theme.serif(21, italic: true))
+                .foregroundStyle(Theme.text)
+            Spacer(minLength: 8)
+            Text(record)
+                .font(.system(size: 12.5).monospacedDigit())
+                .foregroundStyle(Theme.textDim)
+                .lineLimit(1)
         }
-        .font(Theme.label(10)).tracking(1.2)
-        .monospacedDigit()
     }
 }
 
-struct RankCard: View {
+/// Emblem, tier and RR, with the RR bar and the recent trend under them.
+struct RankBlock: View {
     @Environment(MatchesModel.self) private var matches
     let rank: RankStatus
     let updates: [CompetitiveUpdate]
 
     private var tier: MatchAssets.RankTier? { matches.assets?.tier(rank.tier) }
-    private var color: Color { tier.map { Color(rgbaHex: $0.color) } ?? Theme.textDim }
 
-    private var kicker: String {
-        var parts = [rank.act ?? "Current act"]
-        if rank.games > 0 { parts.append(StatText.wins(rank.wins, rank.games)) }
-        return parts.joined(separator: " · ").uppercased()
+    /// Below Immortal a rank is 100 RR wide; above it the ladder works differently, so nothing is promised.
+    private var toNext: String? {
+        guard rank.isRanked, rank.tier < 24, let next = matches.assets?.tier(rank.tier + 1) else { return nil }
+        return "\(max(0, 100 - rank.rr)) to \(next.name)"
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            RemoteImage(url: tier?.icon)
-                .frame(width: 56, height: 56)
-                .shadow(color: color.opacity(0.7), radius: 14)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(kicker)
-                    .font(Theme.label(9)).tracking(1.2)
-                    .foregroundStyle(Theme.textDim)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Text(rank.isRanked ? (tier?.name ?? "Rank \(rank.tier)").uppercased() : "UNRANKED")
-                    .font(Theme.display(28))
-                    .foregroundStyle(color)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(rank.act ?? "Current act").eyebrow()
+            HStack(spacing: 12) {
+                RemoteImage(url: tier?.icon)
+                    .frame(width: 56, height: 56)
+                Text(rank.isRanked ? (tier?.name ?? "Rank \(rank.tier)") : "Unranked")
+                    .font(Theme.serif(32))
+                    .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                Spacer(minLength: 8)
                 if rank.isRanked {
-                    RRBar(rr: rank.rr, color: color)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text("\(rank.rr)")
+                            .font(Theme.serif(42))
+                            .foregroundStyle(Theme.text)
+                            .contentTransition(.numericText())
+                        Text("RR").eyebrow()
+                    }
                 }
             }
+            .padding(.top, 6)
+            if rank.isRanked {
+                GrowBar(fraction: min(Double(rank.rr) / 100, 1))
+                    .padding(.top, 12)
+            }
+            HStack {
+                if rank.games > 0 {
+                    Text("\(rank.wins) wins · \(rank.games - rank.wins) losses")
+                }
+                Spacer(minLength: 8)
+                if let toNext { Text(toNext) }
+            }
+            .font(.system(size: 12.5).monospacedDigit())
+            .foregroundStyle(Theme.textDim)
+            .padding(.top, 8)
             if updates.count >= 2 {
-                RRTrend(updates: Array(updates.prefix(20).reversed()), color: color)
-                    .frame(width: 104, height: 54)
+                RRTrend(updates: Array(updates.prefix(20).reversed()))
+                    .frame(height: 56)
+                    .padding(.top, 14)
             }
         }
-        .padding(14)
-        .background {
-            RadialGradient(colors: [color.opacity(0.35), .clear], center: .topLeading, startRadius: 10, endRadius: 220)
-                .clipShape(.rect(cornerRadius: Theme.cardRadius))
-        }
-        .glassEffect(.regular.tint(color.opacity(0.1)), in: .rect(cornerRadius: Theme.cardRadius))
     }
 }
 
-struct RRBar: View {
-    let rr: Int
-    let color: Color
-    @State private var fill: CGFloat = 0
+/// A 2 pt ivory bar on a hairline track that grows from zero when it appears.
+struct GrowBar: View {
+    let fraction: Double
+    var color: Color = Theme.text
+    @State private var shown = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            GeometryReader { proxy in
-                Capsule().fill(.white.opacity(0.12))
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(color.gradient).frame(width: proxy.size.width * fill)
-                    }
-            }
-            .frame(height: 8)
-            Text("\(rr) RR")
-                .font(.system(size: 13, weight: .heavy).monospacedDigit())
-                .fixedSize()
+        GeometryReader { proxy in
+            Rectangle().fill(Theme.hairlineStrong)
+                .overlay(alignment: .leading) {
+                    Rectangle().fill(color).frame(width: proxy.size.width * (shown ? fraction : 0))
+                }
         }
+        .frame(height: 2)
         .onAppear {
-            withAnimation(.spring(response: 1.0, dampingFraction: 0.8).delay(0.2)) {
-                fill = min(CGFloat(rr) / 100, 1)
-            }
+            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.9).delay(0.25)) { shown = true }
         }
+        .accessibilityHidden(true)
     }
 }
 
-/// Tier and RR over recent ranked games, drawn left to right when it appears.
+/// RR over recent ranked games, drawn left to right when it appears.
 struct RRTrend: View {
     let updates: [CompetitiveUpdate]
-    let color: Color
     @State private var reveal: CGFloat = 0
 
     private var domain: ClosedRange<Int> {
@@ -217,16 +252,16 @@ struct RRTrend: View {
     var body: some View {
         Chart(Array(updates.enumerated()), id: \.offset) { index, update in
             AreaMark(x: .value("Game", index), yStart: .value("Floor", domain.lowerBound), yEnd: .value("RR", update.ladder))
-                .foregroundStyle(LinearGradient(colors: [color.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
+                .foregroundStyle(LinearGradient(colors: [Theme.text.opacity(0.12), .clear], startPoint: .top, endPoint: .bottom))
                 .interpolationMethod(.catmullRom)
             LineMark(x: .value("Game", index), y: .value("RR", update.ladder))
-                .foregroundStyle(color)
-                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .foregroundStyle(Theme.text)
+                .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
                 .interpolationMethod(.catmullRom)
             if index == updates.count - 1 {
                 PointMark(x: .value("Game", index), y: .value("RR", update.ladder))
-                    .foregroundStyle(.white)
-                    .symbolSize(40)
+                    .foregroundStyle(Theme.text)
+                    .symbolSize(36)
             }
         }
         .chartYScale(domain: domain)
@@ -238,28 +273,35 @@ struct RRTrend: View {
             }
         }
         .onAppear {
-            withAnimation(.easeOut(duration: 1.1).delay(0.25)) { reveal = 1 }
+            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 1.2).delay(0.2)) { reveal = 1 }
         }
+        .accessibilityLabel("Rank rating over the last \(updates.count) ranked games")
     }
 }
 
-struct MatchCard: View {
+/// One game as a hairline row: map thumbnail with the agent on its corner, map and result, the
+/// player's line, and the score over the RR change.
+struct MatchRow: View {
     @Environment(MatchesModel.self) private var matches
     let summary: MatchSummary
-    let index: Int
-    @State private var shown = false
 
     private var agent: MatchAssets.AgentInfo? { matches.assets?.agent(summary.agent) }
     private var map: MatchAssets.MapInfo? { matches.assets?.map(summary.mapURL) }
     private var digest: MatchDigest? { matches.digest(summary.id) }
 
-    private var line: String {
-        var parts = [map?.name ?? "Map", agent?.name ?? "Agent", summary.start.formatted(date: .omitted, time: .shortened)]
+    private var meta: String {
+        var parts = [agent?.name ?? "Agent", summary.start.formatted(date: .omitted, time: .shortened)]
         // With one queue picked the header already names it.
         if matches.scope.queue == nil {
             parts.insert(matches.shortQueueName(summary.isCustom ? MatchesModel.customFilter : summary.queue), at: 0)
         }
-        return parts.joined(separator: " · ").uppercased()
+        return " · " + parts.joined(separator: " · ")
+    }
+
+    private var line: String {
+        let rating = summary.performance.map { "\($0) PS" } ?? (summary.acs > 0 ? "\(summary.acs) ACS" : "– PS")
+        let headshots = StatText.percent(digest?.shots.percent(\.head).map { Int($0.rounded()) })
+        return "\(summary.kills)/\(summary.deaths)/\(summary.assists) · \(rating) · \(headshots) HS · \(StatText.number(digest?.adr)) ADR"
     }
 
     private var badge: (text: String, color: Color)? {
@@ -269,105 +311,92 @@ struct MatchCard: View {
         return digest.teamPlace.map { (MatchOutcome.ordinal($0), Theme.textDim) }
     }
 
-    private var rating: (label: String, value: String) {
-        if let performance = summary.performance { return ("PS", "\(performance)") }
-        return summary.acs > 0 ? ("ACS", "\(summary.acs)") : ("PS", "–")
+    var body: some View {
+        HStack(spacing: 14) {
+            thumbnail
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Text(map?.name ?? "Map")
+                        .font(Theme.serif(23))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    if let badge {
+                        Text(badge.text)
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(0.9)
+                            .textCase(.uppercase)
+                            .foregroundStyle(badge.color)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
+                Text("\(Text(summary.outcome.label.capitalized).foregroundStyle(summary.outcome.color))\(meta)")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Theme.textDim)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(line)
+                    .font(.system(size: 12).monospacedDigit())
+                    .foregroundStyle(Theme.textDim)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 0) {
+                if let mine = summary.mine, let theirs = summary.theirs {
+                    Text("\(mine)–\(theirs)")
+                        .font(Theme.serif(30))
+                        .foregroundStyle(summary.outcome == .loss ? Theme.textDim : Theme.text)
+                        .fixedSize()
+                }
+                if let rr = summary.rrEarned {
+                    Text("\(StatText.signed(rr)) RR")
+                        .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(rr >= 0 ? Theme.win : Theme.loss)
+                        .fixedSize()
+                }
+            }
+        }
+        .frame(height: 78)
+        .contentShape(.rect)
+        .hairlineBelow()
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
+    private var thumbnail: some View {
+        FillImage(url: map?.banner)
+            .frame(width: 92, height: 56)
+            .overlay(alignment: .leading) { summary.outcome.color.frame(width: 3) }
+            .clipShape(.rect(cornerRadius: Theme.tileRadius))
+            .overlay(alignment: .bottomTrailing) {
                 RemoteImage(url: agent?.icon)
-                    .frame(width: 46, height: 46)
-                    .background(.black.opacity(0.25), in: .rect(cornerRadius: 12))
-                    .clipShape(.rect(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(summary.outcome.label)
-                            .font(Theme.display(24))
-                            .foregroundStyle(summary.outcome.color)
-                        if let mine = summary.mine, let theirs = summary.theirs {
-                            Text("\(mine) : \(theirs)")
-                                .font(Theme.display(20))
-                                .monospacedDigit()
-                        }
-                    }
-                    Text(line)
-                        .font(Theme.label(8)).tracking(0.8)
-                        .foregroundStyle(Theme.textDim)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 6) {
-                    if let rr = summary.rrEarned {
-                        RRChip(earned: rr)
-                    }
-                    if let badge {
-                        Text(badge.text.uppercased())
-                            .font(Theme.label(8)).tracking(1)
-                            .foregroundStyle(badge.color)
-                    }
-                }
+                    .frame(width: 28, height: 28)
+                    .background(Theme.surface)
+                    .clipShape(.circle)
+                    .overlay(Circle().strokeBorder(Theme.ground, lineWidth: 2))
+                    .offset(x: 6, y: 6)
             }
-            HStack(spacing: 0) {
-                StatCell(label: "K / D / A", value: "\(summary.kills)/\(summary.deaths)/\(summary.assists)", size: 18)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                StatCell(label: rating.label, value: rating.value, size: 18)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                StatCell(label: "HS", value: StatText.percent(digest?.shots.percent(\.head).map { Int($0.rounded()) }), size: 18)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                StatCell(label: "ADR", value: StatText.number(digest?.adr), size: 18)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.leading, 58)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity)
-        .background {
-            ZStack(alignment: .leading) {
-                FillImage(url: map?.banner)
-                LinearGradient(colors: [.black.opacity(0.88), .black.opacity(0.55), .black.opacity(0.3)],
-                               startPoint: .leading, endPoint: .trailing)
-                summary.outcome.color.frame(width: 4)
-            }
-            .clipShape(.rect(cornerRadius: Theme.chipRadius + 6))
-        }
-        .glassEffect(.regular.tint(summary.outcome.color.opacity(0.08)), in: .rect(cornerRadius: Theme.chipRadius + 6))
-        .rotation3DEffect(.degrees(shown ? 0 : 50), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.5)
-        .offset(y: shown ? 0 : 30)
-        .opacity(shown ? 1 : 0)
-        .onAppear {
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.78).delay(Double(min(index, 6)) * 0.06)) { shown = true }
-        }
     }
 }
 
 /// Riot has listed the game but its details are still downloading.
-struct PendingMatchCard: View {
+struct PendingMatchRow: View {
     @Environment(MatchesModel.self) private var matches
     let entry: HistoryEntry
-    @State private var pulse = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.08)).frame(width: 56, height: 56)
+        HStack(spacing: 14) {
+            Skeleton(radius: Theme.tileRadius).frame(width: 92, height: 56)
             VStack(alignment: .leading, spacing: 6) {
-                RoundedRectangle(cornerRadius: 4).fill(.white.opacity(0.1)).frame(width: 120, height: 18)
-                Text("\(matches.queueName(entry.queue.isEmpty ? MatchesModel.customFilter : entry.queue).uppercased()) · \(entry.start.formatted(.relative(presentation: .named)))")
-                    .font(Theme.label(9)).tracking(0.8)
-                    .foregroundStyle(Theme.textFaint)
+                Skeleton(radius: 4).frame(width: 110, height: 18)
+                Text("\(matches.queueName(entry.queue.isEmpty ? MatchesModel.customFilter : entry.queue)) · \(entry.start.formatted(.relative(presentation: .named)))")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Theme.textDim)
             }
             Spacer()
-            ProgressView().tint(.white.opacity(0.6))
+            ProgressView().controlSize(.small).tint(Theme.textDim)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 92)
-        .opacity(pulse ? 0.55 : 1)
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.chipRadius + 6))
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.9).repeatForever()) { pulse = true }
-        }
+        .frame(height: 78)
+        .hairlineBelow()
     }
 }
 
@@ -375,11 +404,11 @@ struct RRChip: View {
     let earned: Int
 
     var body: some View {
-        Text(earned > 0 ? "+\(earned) RR" : "\(earned) RR")
-            .font(.system(size: 12, weight: .heavy).monospacedDigit())
+        Text("\(StatText.signed(earned)) RR")
+            .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
             .foregroundStyle(earned >= 0 ? Theme.win : Theme.loss)
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .glassEffect(.regular.tint((earned >= 0 ? Theme.win : Theme.loss).opacity(0.18)), in: .capsule)
+            .overlay(Capsule().strokeBorder(Theme.hairlineStrong, lineWidth: 1))
     }
 }

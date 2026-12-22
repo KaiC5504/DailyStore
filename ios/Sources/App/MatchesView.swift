@@ -31,22 +31,26 @@ struct MatchesView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .bottom) {
-                    ScreenTitle(kicker: "Your games", title: "Matches")
-                    Spacer(minLength: 8)
-                    if model.phase != .signedOut {
-                        ScopeMenu().padding(.bottom, 10)
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if model.phase == .signedOut {
+                        Text("Your games").eyebrow()
+                    } else {
+                        ScopeMenu()
                     }
+                    Text("Matches")
+                        .font(Theme.serif(46))
+                        .foregroundStyle(Theme.text)
                 }
                 .padding(.horizontal, Theme.gutter)
-                .padding(.top, 12)
+                .padding(.top, 8)
                 if model.phase == .signedOut {
                     ContentUnavailableView("Sign in to see your matches", systemImage: "person.crop.circle.badge.questionmark")
                         .padding(.top, 40)
                     Spacer()
                 } else {
-                    PillTabs(MatchesSection.allCases.map { ($0, $0.title) }, selection: selected, scrolls: true)
+                    SectionStrip(selection: selected)
+                        .padding(.top, 10)
                     pages
                 }
             }
@@ -125,7 +129,48 @@ struct MatchesView: View {
     }
 }
 
-/// The act and queue every section counts, in one capsule at the top of the tab.
+/// Plain text tabs over a hairline, with a 1 pt ivory underline that slides to the selected one.
+struct SectionStrip: View {
+    @Binding var selection: MatchesSection
+    @Namespace private var underline
+
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView(.horizontal) {
+                HStack(spacing: 22) {
+                    ForEach(MatchesSection.allCases) { section in
+                        Button {
+                            selection = section
+                        } label: {
+                            Text(section.title)
+                                .font(.system(size: 13.5, weight: .medium))
+                                .foregroundStyle(selection == section ? Theme.text : Theme.textDim)
+                                .frame(height: 44)
+                                .overlay(alignment: .bottom) {
+                                    if selection == section {
+                                        Rectangle().fill(Theme.text).frame(height: 1)
+                                            .matchedGeometryEffect(id: "underline", in: underline)
+                                    }
+                                }
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .id(section)
+                    }
+                }
+                .padding(.horizontal, Theme.gutter)
+                .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.26), value: selection)
+            }
+            .scrollIndicators(.hidden)
+            .onChange(of: selection) { _, new in
+                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.3)) { reader.scrollTo(new, anchor: .center) }
+            }
+        }
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+    }
+}
+
+/// The act and queue every section counts, as the eyebrow over the title.
 struct ScopeMenu: View {
     @Environment(MatchesModel.self) private var matches
 
@@ -149,16 +194,14 @@ struct ScopeMenu: View {
                 .pickerStyle(.inline)
             }
         } label: {
-            HStack(spacing: 6) {
-                Text(matches.scopeLabel.uppercased())
-                    .font(Theme.label(10)).tracking(1)
+            HStack(spacing: 5) {
+                Text(matches.scopeLabel)
                     .lineLimit(1)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .heavy))
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .eyebrow()
+            .frame(minHeight: 28)
+            .contentShape(.rect)
         }
     }
 
