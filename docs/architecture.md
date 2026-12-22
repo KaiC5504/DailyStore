@@ -35,10 +35,13 @@ ios/
     AppModel.swift             @Observable state: phase, snapshot, catalog, wishlist, log
     TodayView / NightMarketView / BundlesView / WishlistView / SettingsView / SkinDetailView
     MatchesModel.swift         @Observable match state: archive, paging, rank, stats, filter
-    MatchesView.swift          Matches tab: rank card, RR trend, form, stats, filter chips, match cards
+    MatchesView.swift          Matches tab: scope menu, section tabs, the swipeable sections
+    HistoryPage / OverviewPage / AgentsPage / MapsPage / GunsPage / RoundsPage, AgentPage / MapPage
+    StatsComponents.swift      UnderlineTabs, StatCell, StatTileSmall, SectionLabel, StatText
     MatchDetailView.swift      match detail, RoundSheet (kill feed, loadouts), PlayerMatchSheet
-    Components.swift           PageBackground, RemoteImage, PriceTag, TierBadge,
-                               CountdownChip, ScreenTitle, FitPage, FillGrid, LoopingVideo
+    Gallery.swift              eyebrow, galleryCard, develop, Skeleton, HeartButton, RollingCountdown, VPPrice
+    Components.swift           PageBackground, RemoteImage, TierBadge, ScreenTitle, FitPage,
+                               FillGrid, LoopingVideo
     LoginView.swift            WKWebView Riot login, harvests cookies
     DemoData.swift             DEBUG sample store, twelve generated matches, rank and RR history
   Sources/Widget/StoreWidget.swift   WidgetBundle + TimelineProvider

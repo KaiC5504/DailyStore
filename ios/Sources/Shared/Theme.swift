@@ -10,15 +10,9 @@ enum Theme {
     static let hairlineStrong = text.opacity(0.2)
     static let heart = Color(rgbaHex: "E5484D")
 
-    static let accent = Color(red: 1.0, green: 0.275, blue: 0.333)
-    static let ink = ground
-    static let inkRaised = surface
-    static let violet = Color(red: 0.47, green: 0.33, blue: 1.0)
-
     static let heroRadius: CGFloat = 28
     static let cardRadius: CGFloat = 20
     static let tileRadius: CGFloat = 14
-    static let chipRadius = tileRadius
     static let gutter: CGFloat = 16
 
     /// Fixed size like the other fonts, so the pages that must fit one screen don't grow with Dynamic Type.
@@ -38,16 +32,6 @@ enum Theme {
         default: Color(rgbaHex: hex)
         }
     }
-
-    static func display(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .black).width(.compressed)
-    }
-
-    static func label(_ size: CGFloat = 13) -> Font {
-        .system(size: size, weight: .bold).width(.expanded)
-    }
-
-    static let price = Font.system(size: 17, weight: .heavy).monospacedDigit()
 
     static let fallbackTier = Color(white: 0.55)
     /// Items Riot sells that valorant-api.com hasn't published yet.

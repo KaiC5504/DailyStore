@@ -59,7 +59,7 @@ struct TodayView: View {
             Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .eyebrow()
             HStack(alignment: .bottom, spacing: 8) {
-                Text("Today's \(Text("four").font(Theme.serif(46, italic: true)))")
+                Text("Today’s \(Text("four").font(Theme.serif(46, italic: true)))")
                     .font(Theme.serif(46))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
@@ -422,7 +422,7 @@ struct WishlistHitBanner: View {
                 Text(hits.compactMap { model.catalog?.skin($0.levelID)?.name }.joined(separator: " · "))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.text)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
             Spacer(minLength: 0)
         }

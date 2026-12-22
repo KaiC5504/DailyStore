@@ -6,37 +6,50 @@ struct RoundsPage: View {
 
     var body: some View {
         let career = matches.career
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             if career.games == 0 {
                 EmptyScope()
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionLabel("Round win %")
-                    HStack(alignment: .top, spacing: 12) {
+                    SectionLabel("Round win rate")
+                    HStack(alignment: .top, spacing: 20) {
                         impact(career.withFirstKill, "You get first kill", Theme.win)
                         impact(career.withFirstDeath, "You die first", Theme.loss)
                     }
                 }
-                .statCard()
+                .statSection()
+                .develop()
                 BuyColumns(buys: [("Pistol", career.pistol), ("Eco", career.eco), ("Force", career.force), ("Full", career.full)])
+                    .develop(delay: 0.08)
                 ClutchDots(clutches: career.clutches, total: career.clutch)
+                    .develop(delay: 0.16)
                 HStack(spacing: 8) {
                     StatTileSmall(label: "Plants", value: "\(career.plants)")
                     StatTileSmall(label: "Defuses", value: "\(career.defuses)")
                     StatTileSmall(label: "Flawless", value: "\(career.flawless)")
                 }
+                .padding(.top, 20)
+                .develop(delay: 0.24)
             }
         }
     }
 
     private func impact(_ tally: Tally, _ label: String, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(StatText.percent(tally.rate))
-                .font(Theme.display(40))
-                .monospacedDigit()
+                .font(Theme.serif(52))
                 .foregroundStyle(color)
-            Text(label.uppercased()).font(Theme.label(8)).tracking(1).foregroundStyle(Theme.textDim)
-            Text(StatText.record(tally)).font(.system(size: 11, weight: .bold).monospacedDigit()).foregroundStyle(Theme.textFaint)
+            GrowBar(fraction: Double(tally.rate ?? 0) / 100, color: color)
+            HStack {
+                Text(label)
+                Spacer(minLength: 4)
+                Text(StatText.record(tally)).monospacedDigit()
+            }
+            .font(.system(size: 12.5))
+            .foregroundStyle(Theme.textDim)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -49,28 +62,29 @@ private struct BuyColumns: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel("Win % by buy")
+            SectionLabel("Win rate by buy")
             HStack(alignment: .bottom, spacing: 14) {
                 ForEach(buys.indices, id: \.self) { index in
                     let buy = buys[index]
                     let rate = buy.tally.rate ?? 0
                     VStack(spacing: 6) {
                         Text(StatText.percent(buy.tally.rate))
-                            .font(.system(size: 14, weight: .heavy).monospacedDigit())
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Theme.win.opacity(rate >= 50 ? 1 : 0.45).gradient)
-                            .frame(height: max(CGFloat(rate) * 1.3, 4))
+                            .font(Theme.serif(26))
+                            .foregroundStyle(Theme.text)
+                        Rectangle()
+                            .fill(Theme.text.opacity(rate >= 50 ? 1 : 0.4))
+                            .frame(height: max(CGFloat(rate) * 1.1, 2))
                             .scaleEffect(y: grown ? 1 : 0.02, anchor: .bottom)
-                            .animation(.spring(response: 0.7, dampingFraction: 0.75).delay(0.1 + Double(index) * 0.06), value: grown)
-                        Text(buy.name.uppercased()).font(Theme.label(8)).tracking(1).foregroundStyle(Theme.textDim)
-                        Text(StatText.record(buy.tally)).font(.system(size: 10, weight: .bold).monospacedDigit())
-                            .foregroundStyle(Theme.textFaint)
+                            .animation(.growIn.delay(0.25 + Double(index) * 0.06), value: grown)
+                        Text(buy.name).smallEyebrow()
+                        Text(StatText.record(buy.tally)).font(.system(size: 12).monospacedDigit())
+                            .foregroundStyle(Theme.textDim)
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
         }
-        .statCard()
+        .statSection()
         .onAppear { grown = true }
     }
 }
@@ -87,31 +101,32 @@ private struct ClutchDots: View {
             HStack {
                 SectionLabel("Clutches")
                 Spacer()
-                Text(StatText.record(total)).font(Theme.display(22)).monospacedDigit()
+                Text(StatText.record(total)).font(Theme.serif(26)).foregroundStyle(Theme.text)
             }
             ForEach(clutches.indices, id: \.self) { index in
                 let tally = clutches[index]
                 HStack(spacing: 10) {
                     Text("1v\(index + 1)")
-                        .font(Theme.label(10)).tracking(0.6)
+                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Theme.text)
                         .frame(width: 32, alignment: .leading)
                     HStack(spacing: 4) {
                         ForEach(0..<min(tally.played, Self.maxDots), id: \.self) { dot in
                             Circle()
-                                .fill(dot < tally.won ? Theme.win : .white.opacity(0.12))
+                                .fill(dot < tally.won ? Theme.win : Theme.hairlineStrong)
                                 .frame(width: 9, height: 9)
                         }
                         if tally.played > Self.maxDots {
-                            Text("+\(tally.played - Self.maxDots)").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.textFaint)
+                            Text("+\(tally.played - Self.maxDots)").font(.system(size: 11)).foregroundStyle(Theme.textDim)
                         }
                     }
                     Spacer(minLength: 4)
                     Text(StatText.record(tally))
-                        .font(.system(size: 13, weight: .heavy).monospacedDigit())
-                        .foregroundStyle(tally.played > 0 ? .white : Theme.textFaint)
+                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(tally.played > 0 ? Theme.text : Theme.textFaint)
                 }
             }
         }
-        .statCard()
+        .statSection()
     }
 }

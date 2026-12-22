@@ -1,105 +1,88 @@
 import SwiftUI
 import ValorantCore
 
-/// Pills for switching between pages. Scrolling strips (the Matches sections) are separate pills;
-/// the small tabs on the agent, map and match pages are one segmented capsule.
-struct PillTabs<T: Hashable>: View {
+/// Equal text tabs over a hairline for the agent, map and match pages, with the same sliding
+/// underline as the Matches sections.
+struct UnderlineTabs<T: Hashable>: View {
     let items: [(value: T, title: String)]
     @Binding var selection: T
-    var scrolls = false
-    @Namespace private var pill
+    @Namespace private var underline
 
-    init(_ items: [(value: T, title: String)], selection: Binding<T>, scrolls: Bool = false) {
+    init(_ items: [(value: T, title: String)], selection: Binding<T>) {
         self.items = items
         _selection = selection
-        self.scrolls = scrolls
     }
 
     var body: some View {
-        if scrolls {
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
-                        ForEach(items.indices, id: \.self) { index in
-                            pill(items[index]).id(items[index].value)
-                        }
-                    }
-                    .padding(.horizontal, Theme.gutter)
+        HStack(spacing: 0) {
+            ForEach(items.indices, id: \.self) { index in
+                let item = items[index]
+                Button { selection = item.value } label: {
+                    TabLabel(title: item.title, on: item.value == selection, underline: underline)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(.rect)
                 }
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled()
-                .onChange(of: selection) {
-                    withAnimation(.snappy) { proxy.scrollTo(selection, anchor: .center) }
-                }
+                .buttonStyle(.plain)
             }
-        } else {
-            HStack(spacing: 0) {
-                ForEach(items.indices, id: \.self) { index in
-                    pill(items[index]).frame(maxWidth: .infinity)
-                }
-            }
-            .padding(4)
-            .glassEffect(.regular, in: .capsule)
         }
-    }
-
-    private func pill(_ item: (value: T, title: String)) -> some View {
-        let on = item.value == selection
-        return Button {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { selection = item.value }
-        } label: {
-            Text(item.title.uppercased())
-                .font(Theme.label(10)).tracking(scrolls ? 1.1 : 0.4)
-                .foregroundStyle(on ? Theme.ink : .white.opacity(0.85))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, scrolls ? 14 : 6)
-                .padding(.vertical, 9)
-                .frame(maxWidth: scrolls ? nil : .infinity)
-                .background {
-                    if on {
-                        Capsule().fill(.white).matchedGeometryEffect(id: "pill", in: pill)
-                    } else if scrolls {
-                        Capsule().fill(.white.opacity(0.055)).overlay(Capsule().strokeBorder(.white.opacity(0.1)))
-                    }
-                }
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
+        .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.26), value: selection)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: 1) }
     }
 }
 
+struct TabLabel: View {
+    let title: String
+    let on: Bool
+    let underline: Namespace.ID
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: 13.5, weight: .medium))
+            .foregroundStyle(on ? Theme.text : Theme.textDim)
+            .lineLimit(1)
+            .frame(height: 44)
+            .overlay(alignment: .bottom) {
+                if on {
+                    Rectangle().fill(Theme.text).frame(height: 1)
+                        .matchedGeometryEffect(id: "underline", in: underline)
+                }
+            }
+            .contentShape(.rect)
+            .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// A small eyebrow label over a serif number.
 struct StatCell: View {
     let label: String
     let value: String
-    var tint: Color = .white
-    var size: CGFloat = 24
+    var tint: Color = Theme.text
+    var size: CGFloat = 26
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(label.uppercased()).font(Theme.label(8)).tracking(1).foregroundStyle(Theme.textFaint)
-            Text(value).font(Theme.display(size)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).smallEyebrow()
+            Text(value)
+                .font(Theme.serif(size))
                 .foregroundStyle(tint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
     }
 }
 
-/// A small glass tile with one number, for rows of four.
+/// A surface tile with one number, for rows of three or four.
 struct StatTileSmall: View {
     let label: String
     let value: String
-    var tint: Color = .white
+    var tint: Color = Theme.text
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label.uppercased()).font(Theme.label(8)).tracking(1).foregroundStyle(tint == .white ? Theme.textDim : tint)
-                .lineLimit(1).minimumScaleFactor(0.7)
-            Text(value).font(Theme.display(26)).monospacedDigit().foregroundStyle(tint)
-                .lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        StatCell(label: label, value: value, tint: tint, size: 28)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .galleryCard(radius: Theme.tileRadius)
     }
 }
 
@@ -108,17 +91,17 @@ struct EmptyScope: View {
     @Environment(MatchesModel.self) private var matches
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             if matches.digestsReady {
-                Image(systemName: "chart.bar.xaxis").font(.title2).foregroundStyle(Theme.textDim)
-                Text("NO GAMES").font(Theme.display(28))
-                Text(matches.scopeLabel.uppercased()).font(Theme.label(9)).tracking(1.2).foregroundStyle(Theme.textFaint)
+                Text("No games")
+                    .font(Theme.serif(32, italic: true))
+                    .foregroundStyle(Theme.text)
+                Text(matches.scopeLabel).eyebrow()
             } else {
-                ProgressView().tint(.white)
+                ProgressView().tint(Theme.textDim)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 200)
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.cardRadius))
     }
 }
 
@@ -136,17 +119,17 @@ struct WinLossBar: View {
             let length = proxy.size.width * max(scale, 0.04)
             HStack(spacing: 2) {
                 if wins > 0 {
-                    Capsule().fill(Theme.win).frame(width: length * CGFloat(wins) / CGFloat(total))
+                    Rectangle().fill(Theme.win).frame(width: length * CGFloat(wins) / CGFloat(total))
                 }
                 if losses > 0 {
-                    Capsule().fill(Theme.loss.opacity(0.85)).frame(width: length * CGFloat(losses) / CGFloat(total))
+                    Rectangle().fill(Theme.loss).frame(width: length * CGFloat(losses) / CGFloat(total))
                 }
             }
             .scaleEffect(x: grown ? 1 : 0.02, anchor: .leading)
         }
-        .frame(height: 7)
+        .frame(height: 2)
         .onAppear {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.15 + delay)) { grown = true }
+            withAnimation(.growIn.delay(0.25 + delay)) { grown = true }
         }
     }
 }
@@ -160,23 +143,39 @@ struct SeeAllButton: View {
         Button {
             withAnimation(.snappy) { expanded.toggle() }
         } label: {
-            Text(expanded ? "SHOW LESS" : "SEE ALL \(count)")
-                .font(Theme.label(9)).tracking(1.2)
-                .foregroundStyle(Theme.textDim)
+            Text(expanded ? "Show less" : "See all \(count)")
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .frame(height: 48)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }
 }
 
 extension View {
-    /// The glass card every stats section sits on.
-    func statCard(padding: CGFloat = 16) -> some View {
-        self.padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(.regular, in: .rect(cornerRadius: Theme.cardRadius - 4))
+    /// Tighter than `eyebrow`, for labels over numbers that sit three or four to a row.
+    func smallEyebrow(_ color: Color = Theme.textDim) -> some View {
+        font(.system(size: 10.5, weight: .semibold))
+            .tracking(0.9)
+            .textCase(.uppercase)
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
+
+    /// A stretch of a stats page: full width on the ground, closed by a hairline.
+    func statSection(padding: CGFloat = 20) -> some View {
+        self.padding(.vertical, padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .hairlineBelow()
+    }
+}
+
+extension Animation {
+    /// Bars and rings growing from zero.
+    static let growIn = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.9)
 }
 
 enum StatText {
@@ -200,19 +199,18 @@ struct SectionLabel: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text.uppercased())
-            .font(Theme.label(10)).tracking(1.6)
-            .foregroundStyle(Theme.textDim)
-            .padding(.top, 4)
+        Text(text)
+            .font(Theme.serif(21, italic: true))
+            .foregroundStyle(Theme.text)
     }
 }
 
 extension MatchOutcome {
     var label: String {
         switch self {
-        case .win: "VICTORY"
-        case .loss: "DEFEAT"
-        case .draw: "DRAW"
+        case .win: "Victory"
+        case .loss: "Defeat"
+        case .draw: "Draw"
         case let .placement(place): Self.ordinal(place)
         }
     }
@@ -222,16 +220,16 @@ extension MatchOutcome {
         case .win: Theme.win
         case .loss: Theme.loss
         case .draw: Theme.textDim
-        case let .placement(place): place == 1 ? Theme.win : place <= 3 ? .white : Theme.textDim
+        case let .placement(place): place == 1 ? Theme.win : place <= 3 ? Theme.text : Theme.textDim
         }
     }
 
     static func ordinal(_ n: Int) -> String {
-        let suffix = (11...13).contains(n % 100) ? "TH" : ["TH", "ST", "ND", "RD", "TH", "TH", "TH", "TH", "TH", "TH"][n % 10]
+        let suffix = (11...13).contains(n % 100) ? "th" : ["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10]
         return "\(n)\(suffix)"
     }
 }
 
 extension MatchAssets.AgentInfo {
-    var tint: Color { colors.first.map { Color(rgbaHex: $0) } ?? Theme.violet }
+    var tint: Color { colors.first.map { Color(rgbaHex: $0) } ?? Theme.fallbackTier }
 }

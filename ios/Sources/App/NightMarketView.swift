@@ -9,42 +9,30 @@ struct NightMarketView: View {
     var body: some View {
         NavigationStack {
             FitPage(minHeight: 700, refresh: { await model.refresh(force: true) }) {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .top) {
                         ScreenTitle(kicker: "Limited discounts", title: "Night Market")
                         Button(action: close) {
                             Image(systemName: "xmark")
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(13)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Theme.text)
+                                .frame(width: 44, height: 44)
+                                .overlay(Circle().strokeBorder(Theme.hairlineStrong, lineWidth: 1))
+                                .contentShape(.circle)
                         }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .circle)
+                        .buttonStyle(PressableStyle())
                         .accessibilityLabel("Close")
                     }
                     .padding(.top, 8)
                     if let snapshot = model.snapshot, let offers = snapshot.storefront.nightMarket {
-                        HStack {
-                            if let ends = snapshot.nightMarketEndsAt {
-                                CountdownChip(label: "Ends", end: ends, systemImage: "moon.fill")
-                            }
-                            Spacer()
-                            if offers.contains(where: { !model.isRevealed($0) }) {
-                                Button("Reveal all") {
-                                    for (index, offer) in offers.enumerated() {
-                                        withAnimation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.12)) {
-                                            model.reveal(offer)
-                                        }
-                                    }
-                                }
-                                .buttonStyle(.glass)
-                                .font(.footnote.weight(.bold))
-                            }
-                        }
-                        FillGrid(items: offers) { _, offer in
+                        statusLine(offers, ends: snapshot.nightMarketEndsAt)
+                            .padding(.top, 4)
+                        FillGrid(items: offers) { index, offer in
                             NightCard(offer: offer, zoom: zoom)
+                                .develop(delay: 0.06 + Double(index) * 0.07)
                         }
                         .frame(maxHeight: .infinity)
+                        .padding(.top, 10)
                     } else {
                         ContentUnavailableView("No Night Market right now", systemImage: "moon.zzz",
                                                description: Text("It shows up here the moment Riot opens one."))
@@ -60,6 +48,42 @@ struct NightMarketView: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
     }
+
+    private func statusLine(_ offers: [NightMarketOffer], ends: Date?) -> some View {
+        HStack(spacing: 6) {
+            if let ends {
+                Text("Ends in")
+                if ends.timeIntervalSinceNow > 86_400 {
+                    Text(ends, style: .relative)
+                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Theme.text)
+                } else {
+                    RollingCountdown(end: ends)
+                }
+            }
+            Spacer(minLength: 8)
+            if offers.contains(where: { !model.isRevealed($0) }) {
+                Button {
+                    for (index, offer) in offers.enumerated() {
+                        withAnimation(NightCard.flip.delay(Double(index) * 0.12)) { model.reveal(offer) }
+                    }
+                } label: {
+                    Text("Reveal all")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 16)
+                        .frame(height: 36)
+                        .overlay(Capsule().strokeBorder(Theme.hairlineStrong, lineWidth: 1))
+                        .frame(height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(PressableStyle())
+            }
+        }
+        .font(.system(size: 13))
+        .foregroundStyle(Theme.textDim)
+        .frame(height: 44)
+    }
 }
 
 private struct NightCard: View {
@@ -67,8 +91,10 @@ private struct NightCard: View {
     let offer: NightMarketOffer
     let zoom: Namespace.ID
 
+    static let flip = Animation.spring(response: 0.6, dampingFraction: 0.7)
+
+    private var skinID: String { offer.offer.itemID }
     private var revealed: Bool { model.isRevealed(offer) }
-    private var color: Color { model.catalog.tierColor(offer.offer.itemID) }
 
     var body: some View {
         ZStack {
@@ -80,65 +106,89 @@ private struct NightCard: View {
                 .rotation3DEffect(.degrees(revealed ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { flipGlow }
         .sensoryFeedback(.impact(weight: .medium), trigger: revealed)
+    }
+
+    /// The tier colour flares behind the card while it turns, then goes.
+    private var flipGlow: some View {
+        RoundedRectangle(cornerRadius: Theme.cardRadius)
+            .fill(model.catalog.tierColor(skinID))
+            .blur(radius: 18)
+            .keyframeAnimator(initialValue: 0.0, trigger: revealed) { view, glow in
+                view.opacity(glow)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    LinearKeyframe(0.7, duration: 0.2)
+                    CubicKeyframe(0, duration: 0.8)
+                }
+            }
+            .allowsHitTesting(false)
     }
 
     private var back: some View {
         Button {
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) { model.reveal(offer) }
+            withAnimation(Self.flip) { model.reveal(offer) }
         } label: {
-            ZStack {
-                LinearGradient(colors: [Theme.violet.opacity(0.5), Theme.accent.opacity(0.35)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .clipShape(.rect(cornerRadius: Theme.cardRadius))
-                VStack(spacing: 10) {
-                    Image(systemName: "questionmark")
-                        .font(.system(size: 44, weight: .black))
-                    Text("TAP TO REVEAL").font(Theme.label(10)).tracking(1.6)
-                }
-                .foregroundStyle(.white.opacity(0.9))
+            VStack(spacing: 8) {
+                Text("?")
+                    .font(Theme.serif(64, italic: true))
+                    .foregroundStyle(Theme.text)
+                Text("Tap to reveal").eyebrow()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Theme.cardRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.tileRadius)
+                    .strokeBorder(Theme.hairline, lineWidth: 1)
+                    .padding(8)
+            }
+            .galleryCard()
+            .contentShape(.rect)
         }
         .buttonStyle(PressableStyle())
+        .allowsHitTesting(!revealed)
+        .accessibilityHidden(revealed)
     }
 
     private var front: some View {
-        NavigationLink(value: SkinRoute(levelID: offer.offer.itemID, price: offer.discountedCost, original: offer.offer.cost)) {
-            let skin = model.catalog?.skin(offer.offer.itemID)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("-\(offer.discountPercent)%")
-                        .font(Theme.display(26))
-                        .foregroundStyle(Theme.accent)
-                    Spacer()
-                    if model.isWishlisted(offer.offer.itemID) {
-                        Image(systemName: "heart.fill").foregroundStyle(Theme.accent)
+        let skin = model.catalog?.skin(skinID)
+        let name = SkinName(skin?.name ?? (model.catalog == nil ? "Loading…" : "New skin"))
+        return ZStack(alignment: .topTrailing) {
+            NavigationLink(value: SkinRoute(levelID: skinID, price: offer.discountedCost, original: offer.offer.cost)) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("−\(offer.discountPercent)%")
+                        .font(Theme.serif(28))
+                        .foregroundStyle(Theme.win)
+                    RemoteImage(url: skin?.icon)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .shadow(color: .black.opacity(0.5), radius: 10, y: 8)
+                    Text(name.collection)
+                        .font(Theme.serif(22))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    if skin != nil, !name.weapon.isEmpty {
+                        Text(name.weapon)
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(Theme.textDim)
                     }
+                    VPPrice(amount: offer.discountedCost, size: 15, original: offer.offer.cost)
+                        .padding(.top, 7)
                 }
-                RemoteImage(url: skin?.icon)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .rotationEffect(.degrees(-10))
-                    .shadow(color: color.opacity(0.6), radius: 14)
-                Text((skin?.name ?? (model.catalog == nil ? "…" : "New skin")).uppercased())
-                    .font(Theme.display(19))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                PriceTag(amount: offer.discountedCost, original: offer.offer.cost,
-                         font: .system(size: 15, weight: .heavy).monospacedDigit())
+                .padding(.horizontal, 14)
+                .padding(.top, 9)
+                .padding(.bottom, 13)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .galleryCard()
+                .matchedTransitionSource(id: skinID, in: zoom)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(
-                RadialGradient(colors: [color.opacity(0.45), .clear], center: .center, startRadius: 4, endRadius: 140),
-                in: .rect(cornerRadius: Theme.cardRadius)
-            )
-            .glassEffect(.regular.tint(color.opacity(0.1)), in: .rect(cornerRadius: Theme.cardRadius))
-            .matchedTransitionSource(id: offer.offer.itemID, in: zoom)
+            .buttonStyle(PressableStyle())
+            HeartButton(isOn: model.isWishlisted(skinID), size: 17) { model.toggleWishlist(skinID) }
+                .padding(.top, 4)
+                .padding(.trailing, 4)
         }
-        .buttonStyle(PressableStyle())
-        .foregroundStyle(.white)
         .allowsHitTesting(revealed)
+        .accessibilityHidden(!revealed)
     }
 }

@@ -11,20 +11,22 @@ struct LoginView: View {
             RiotLoginWebView(isLoading: $isLoading, onCookies: onCookies)
                 .ignoresSafeArea(edges: .bottom)
                 .overlay {
-                    if isLoading { ProgressView().controlSize(.large) }
+                    if isLoading { ProgressView().controlSize(.large).tint(Theme.text) }
                 }
                 .safeAreaInset(edge: .top) {
                     VStack(spacing: 3) {
                         Label("Tick “Stay signed in” so you stay logged in for weeks.", systemImage: "checkmark.square")
                         Text("Saved your Riot login in Passwords? Tap the key above the keyboard to fill it.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textDim)
                     }
                         .font(.footnote.weight(.medium))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
                         .padding(.vertical, 10)
                         .frame(maxWidth: .infinity)
-                        .background(.thinMaterial)
+                        .foregroundStyle(Theme.text)
+                        .background(Theme.surface)
+                        .hairlineBelow()
                 }
                 .navigationTitle("Riot sign-in")
                 .navigationBarTitleDisplayMode(.inline)

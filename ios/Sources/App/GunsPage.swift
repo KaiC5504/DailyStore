@@ -6,43 +6,48 @@ struct GunsPage: View {
 
     var body: some View {
         let career = matches.career
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             if career.games == 0 {
                 EmptyScope()
             } else {
-                HitsCard(shots: career.shots)
+                HitsSection(shots: career.shots).develop()
                 KillBars(lines: career.guns)
-                    .statCard()
+                    .padding(.top, 20)
+                    .develop(delay: 0.1)
             }
         }
     }
 }
 
-private struct HitsCard: View {
+private struct HitsSection: View {
     let shots: Shots
 
     var body: some View {
         let parts = [("Head", shots.percent(\.head)), ("Body", shots.percent(\.body)), ("Legs", shots.percent(\.leg))]
         let top = parts.compactMap(\.1).max()
-        HStack(spacing: 22) {
+        HStack(spacing: 30) {
             HitFigure(head: parts[0].1 ?? 0, torso: parts[1].1 ?? 0, legs: parts[2].1 ?? 0)
-                .frame(width: 74, height: 168)
-            VStack(alignment: .leading, spacing: 12) {
+                .frame(width: 84, height: 190)
+            VStack(alignment: .leading, spacing: 0) {
                 SectionLabel("Hits")
+                    .padding(.bottom, 4)
                 ForEach(parts, id: \.0) { name, percent in
                     let leading = percent != nil && percent == top
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(name.uppercased()).font(Theme.label(8)).tracking(1.2).foregroundStyle(Theme.textFaint)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(name)
+                            .font(.system(size: 14))
+                            .foregroundStyle(Theme.textDim)
+                        Spacer()
                         Text(StatText.percent(percent))
-                            .font(Theme.display(leading ? 30 : 22))
-                            .monospacedDigit()
-                            .foregroundStyle(leading ? Theme.win : Theme.textDim)
+                            .font(Theme.serif(leading ? 40 : 28))
+                            .foregroundStyle(leading ? Theme.win : Theme.text)
                     }
+                    .frame(height: 52)
+                    .hairlineBelow()
                 }
             }
-            Spacer(minLength: 0)
         }
-        .statCard()
+        .statSection()
     }
 }
 
@@ -51,7 +56,6 @@ struct HitFigure: View {
     let head: Double
     let torso: Double
     let legs: Double
-    @State private var shown = false
 
     // The approved mockup's outlines, in a 100 x 200 box of which x 10-90, y 2-184 is used.
     private static let headShape = Path(svg: "M50 3 C56.2 3 59.6 7.6 59.6 13.6 C59.6 20 55.6 26.6 50 26.6 C44.4 26.6 40.4 20 40.4 13.6 C40.4 7.6 43.8 3 50 3 Z")
@@ -77,12 +81,6 @@ struct HitFigure: View {
             context.blendMode = .normal
             context.fill(bodyPath, with: .color(fill(torso)))
             context.fill(Self.headShape.applying(fit), with: .color(fill(head)))
-        }
-        .shadow(color: Theme.win.opacity(0.25), radius: 10)
-        .scaleEffect(shown ? 1 : 0.92)
-        .opacity(shown ? 1 : 0)
-        .onAppear {
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.75).delay(0.1)) { shown = true }
         }
         .accessibilityElement()
         .accessibilityLabel("Hits: head \(Int(head.rounded())), body \(Int(torso.rounded())), legs \(Int(legs.rounded())) percent")
@@ -164,38 +162,41 @@ struct KillBars: View {
     var body: some View {
         let rows = rows
         let most = max(rows.first?.kills ?? 1, 1)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
                 SectionLabel("Kills by gun")
                 Spacer()
-                Text("KILLS").frame(width: 40, alignment: .trailing)
-                Text("HS").frame(width: 40, alignment: .trailing)
+                Text("Kills").smallEyebrow().frame(width: 40, alignment: .trailing)
+                Text("HS").smallEyebrow().frame(width: 40, alignment: .trailing)
             }
-            .font(Theme.label(8)).tracking(1)
-            .foregroundStyle(Theme.textFaint)
+            .padding(.bottom, 4)
             ForEach(Array((showAll ? rows : Array(rows.prefix(Self.shortList))).enumerated()), id: \.element.id) { index, row in
                 HStack(spacing: 10) {
-                    Text(row.name.uppercased())
-                        .font(Theme.label(9)).tracking(0.6)
+                    Text(row.name)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.text)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .frame(width: 78, alignment: .leading)
                     GeometryReader { proxy in
-                        Capsule()
-                            .fill((row.isAbility ? Theme.ability : Theme.win).gradient)
+                        Rectangle()
+                            .fill(row.isAbility ? Theme.ability : Theme.text)
                             .frame(width: max(proxy.size.width * CGFloat(row.kills) / CGFloat(most), 4))
                             .scaleEffect(x: grown ? 1 : 0.02, anchor: .leading)
-                            .animation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.1 + Double(index) * 0.04), value: grown)
+                            .animation(.growIn.delay(0.25 + Double(index) * 0.04), value: grown)
                     }
-                    .frame(height: 8)
+                    .frame(height: 2)
                     Text("\(row.kills)")
-                        .font(.system(size: 14, weight: .heavy).monospacedDigit())
+                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Theme.text)
                         .frame(width: 40, alignment: .trailing)
                     Text(row.headshots.map { "\(Int($0.rounded()))%" } ?? "—")
-                        .font(.system(size: 13, weight: .bold).monospacedDigit())
+                        .font(.system(size: 14).monospacedDigit())
                         .foregroundStyle(Theme.textDim)
                         .frame(width: 40, alignment: .trailing)
                 }
+                .frame(height: 46)
+                .hairlineBelow()
             }
             if rows.count > Self.shortList {
                 SeeAllButton(count: rows.count, expanded: $showAll)

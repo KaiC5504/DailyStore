@@ -142,17 +142,7 @@ struct SectionStrip: View {
                         Button {
                             selection = section
                         } label: {
-                            Text(section.title)
-                                .font(.system(size: 13.5, weight: .medium))
-                                .foregroundStyle(selection == section ? Theme.text : Theme.textDim)
-                                .frame(height: 44)
-                                .overlay(alignment: .bottom) {
-                                    if selection == section {
-                                        Rectangle().fill(Theme.text).frame(height: 1)
-                                            .matchedGeometryEffect(id: "underline", in: underline)
-                                    }
-                                }
-                                .contentShape(.rect)
+                            TabLabel(title: section.title, on: selection == section, underline: underline)
                         }
                         .buttonStyle(.plain)
                         .id(section)

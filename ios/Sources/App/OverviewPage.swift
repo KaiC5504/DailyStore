@@ -6,59 +6,61 @@ struct OverviewPage: View {
 
     var body: some View {
         let career = matches.career
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             if career.games == 0 {
                 EmptyScope()
             } else {
-                hero(career)
-                strip(career)
+                hero(career).develop()
+                strip(career).develop(delay: 0.08)
                 VStack(alignment: .leading, spacing: 4) {
                     SectionLabel("Playstyle")
                     PlaystyleRadar(stats: career)
                 }
-                .statCard()
+                .statSection()
+                .develop(delay: 0.16)
                 HStack(spacing: 8) {
                     StatTileSmall(label: "Aces", value: "\(career.multiKills[3])", tint: Theme.gold)
                     StatTileSmall(label: "4K · 3K", value: "\(career.multiKills[2]) · \(career.multiKills[1])")
                     StatTileSmall(label: "Clutch", value: StatText.record(career.clutch))
                     StatTileSmall(label: "Flawless", value: "\(career.flawless)")
                 }
+                .padding(.top, 20)
+                .develop(delay: 0.24)
             }
         }
     }
 
     private func hero(_ career: CareerStats) -> some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 26) {
             WinDonut(wins: career.wins, losses: career.losses, games: career.games)
-                .frame(width: 124, height: 124)
-            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
+                .frame(width: 148, height: 148)
+            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 16) {
                 GridRow {
-                    StatCell(label: "K/D", value: StatText.kd(career.kd), size: 28)
-                    StatCell(label: "Avg PS", value: StatText.number(career.performance), size: 28)
+                    StatCell(label: "K/D", value: StatText.kd(career.kd), size: 34)
+                    StatCell(label: "Avg PS", value: StatText.number(career.performance), size: 34)
                 }
                 GridRow {
-                    StatCell(label: "HS%", value: StatText.percent(career.shots.percent(\.head)), size: 28)
-                    StatCell(label: "ADR", value: StatText.number(career.adr), size: 28)
+                    StatCell(label: "HS%", value: StatText.percent(career.shots.percent(\.head)), size: 34)
+                    StatCell(label: "ADR", value: StatText.number(career.adr), size: 34)
                 }
             }
             Spacer(minLength: 0)
         }
-        .statCard()
+        .statSection()
     }
 
     private func strip(_ career: CareerStats) -> some View {
-        HStack(spacing: 0) {
-            StatCell(label: "KAST", value: StatText.percent(career.kast), size: 22)
+        HStack(spacing: 8) {
+            StatCell(label: "KAST", value: StatText.percent(career.kast))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            StatCell(label: "DDΔ", value: StatText.signed(career.ddDelta), tint: (career.ddDelta ?? 0) >= 0 ? Theme.win : Theme.loss,
-                     size: 22)
+            StatCell(label: "DDΔ", value: StatText.signed(career.ddDelta), tint: (career.ddDelta ?? 0) >= 0 ? Theme.win : Theme.loss)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            StatCell(label: "Games", value: "\(career.games)", size: 22)
+            StatCell(label: "Games", value: "\(career.games)")
                 .frame(maxWidth: .infinity, alignment: .leading)
-            StatCell(label: "Played", value: StatText.playtime(career.playtime), size: 22)
+            StatCell(label: "Played", value: StatText.playtime(career.playtime))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .statCard(padding: 14)
+        .statSection(padding: 14)
     }
 }
 
@@ -72,24 +74,23 @@ struct WinDonut: View {
     var body: some View {
         let share = games > 0 ? CGFloat(wins) / CGFloat(games) : 0
         ZStack {
-            Circle().stroke(Theme.loss.opacity(0.8), lineWidth: 12)
+            Circle().stroke(Theme.loss, lineWidth: 3)
             Circle()
                 .trim(from: 0, to: share * drawn)
-                .stroke(Theme.win, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .stroke(Theme.win, lineWidth: 3)
                 .rotationEffect(.degrees(-90))
-                .shadow(color: Theme.win.opacity(0.5), radius: 8)
             VStack(spacing: 0) {
                 Text("\(Int((share * 100).rounded()))%")
-                    .font(Theme.display(34))
-                    .monospacedDigit()
+                    .font(Theme.serif(46))
+                    .foregroundStyle(Theme.text)
                 Text(StatText.wins(wins, wins + losses))
-                    .font(Theme.label(8)).tracking(1)
+                    .font(.system(size: 12.5).monospacedDigit())
                     .foregroundStyle(Theme.textDim)
             }
         }
-        .padding(6)
+        .padding(2)
         .onAppear {
-            withAnimation(.easeOut(duration: 1.0).delay(0.15)) { drawn = 1 }
+            withAnimation(.growIn.delay(0.25)) { drawn = 1 }
         }
     }
 }
@@ -118,7 +119,7 @@ struct PlaystyleRadar: View {
             ZStack {
                 ForEach([1.0, 2.0 / 3, 1.0 / 3], id: \.self) { ring in
                     polygon(center, radius, Array(repeating: ring, count: 6))
-                        .stroke(.white.opacity(ring == 1 ? 0.14 : 0.08))
+                        .stroke(ring == 1 ? Theme.hairlineStrong : Theme.hairline)
                 }
                 Path { path in
                     for index in 0..<6 {
@@ -126,11 +127,11 @@ struct PlaystyleRadar: View {
                         path.addLine(to: point(center, radius, index))
                     }
                 }
-                .stroke(.white.opacity(0.08))
+                .stroke(Theme.hairline)
                 let shape = polygon(center, radius, axes.map { max($0.amount, 0.04) })
                 ZStack {
-                    shape.fill(Theme.win.opacity(0.28))
-                    shape.stroke(Theme.win, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+                    shape.fill(Theme.text.opacity(0.14))
+                    shape.stroke(Theme.text, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
                 }
                 .scaleEffect(grown)
                 ForEach(axes.indices, id: \.self) { index in
@@ -140,7 +141,7 @@ struct PlaystyleRadar: View {
         }
         .frame(height: 226)
         .onAppear {
-            withAnimation(.spring(response: 0.9, dampingFraction: 0.72).delay(0.2)) { grown = 1 }
+            withAnimation(.growIn.delay(0.25)) { grown = 1 }
         }
         .accessibilityElement(children: .combine)
     }
@@ -170,8 +171,8 @@ struct PlaystyleRadar: View {
         default: CGPoint(x: vertex.x - 8 - width / 2, y: vertex.y)
         }
         return VStack(alignment: alignment, spacing: 1) {
-            Text(axis.label.uppercased()).font(Theme.label(8)).tracking(1.2).foregroundStyle(Theme.textDim)
-            Text(axis.value).font(.system(size: 12, weight: .heavy).monospacedDigit())
+            Text(axis.label).smallEyebrow()
+            Text(axis.value).font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.text)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)

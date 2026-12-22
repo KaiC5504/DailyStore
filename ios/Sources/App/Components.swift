@@ -39,27 +39,6 @@ struct FillImage: View {
     }
 }
 
-struct PriceTag: View {
-    let amount: Int
-    var original: Int?
-    var currency: String = Currency.vp
-    var font: Font = Theme.price
-
-    var body: some View {
-        HStack(spacing: 6) {
-            RemoteImage(url: CurrencyIcon.url(currency))
-                .frame(width: 16, height: 16)
-            if let original, original != amount {
-                Text(original, format: .number)
-                    .strikethrough()
-                    .foregroundStyle(Theme.textFaint)
-                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
-            }
-            Text(amount, format: .number).font(font)
-        }
-    }
-}
-
 struct TierBadge: View {
     let tier: ContentTier?
 
@@ -74,42 +53,6 @@ struct TierBadge: View {
             }
             .foregroundStyle(Theme.tierText(tier.color))
         }
-    }
-}
-
-/// "Resets in 5:23:10" that ticks without redrawing the rest of the screen.
-struct CountdownChip: View {
-    let label: String
-    let end: Date
-    var systemImage = "clock"
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: systemImage)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.textDim)
-            Text(label)
-                .font(Theme.eyebrow)
-                .tracking(Theme.eyebrowTracking)
-                .textCase(.uppercase)
-                .foregroundStyle(Theme.textDim)
-            Group {
-                if end > Date() {
-                    if end.timeIntervalSinceNow > 86_400 {
-                        Text(end, style: .relative)
-                    } else {
-                        Text(timerInterval: Date()...end, countsDown: true)
-                    }
-                } else {
-                    Text("now")
-                }
-            }
-            .font(.system(size: 13, weight: .semibold).monospacedDigit())
-            .foregroundStyle(Theme.text)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .overlay(Capsule().strokeBorder(Theme.hairlineStrong, lineWidth: 1))
     }
 }
 
@@ -131,19 +74,6 @@ struct ScreenTitle: View {
                 .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-struct WishlistHeart: View {
-    let isOn: Bool
-
-    var body: some View {
-        Image(systemName: isOn ? "heart.fill" : "heart")
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(isOn ? Theme.heart : Theme.textDim)
-            .contentTransition(.symbolEffect(.replace))
-            .frame(width: 44, height: 44)
-            .contentShape(.rect)
     }
 }
 

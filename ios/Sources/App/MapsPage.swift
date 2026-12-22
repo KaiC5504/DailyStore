@@ -6,11 +6,11 @@ struct MapsPage: View {
 
     var body: some View {
         let career = matches.career
-        VStack(spacing: 12) {
+        VStack(spacing: 20) {
             if career.games == 0 {
                 EmptyScope()
             } else {
-                SideSplit(attack: career.attack, defense: career.defense)
+                SideSplit(attack: career.attack, defense: career.defense).develop()
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(Array(career.maps.enumerated()), id: \.element.id) { index, line in
                         NavigationLink(value: MapRoute(url: line.key)) {
@@ -20,16 +20,16 @@ struct MapsPage: View {
                     }
                     if !notPlayed(career).isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("NOT PLAYED").font(Theme.label(8)).tracking(1.2).foregroundStyle(Theme.textFaint)
+                            Text("Not played").smallEyebrow()
                             Text(notPlayed(career).joined(separator: " · "))
-                                .font(.system(size: 14, weight: .heavy))
+                                .font(Theme.serif(19))
                                 .foregroundStyle(Theme.textDim)
                                 .lineLimit(3)
                                 .minimumScaleFactor(0.8)
                         }
                         .padding(12)
-                        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-                        .glassEffect(.regular, in: .rect(cornerRadius: Theme.chipRadius + 4))
+                        .frame(maxWidth: .infinity, minHeight: 128, maxHeight: .infinity, alignment: .topLeading)
+                        .galleryCard()
                     }
                 }
             }
@@ -52,37 +52,40 @@ struct SideSplit: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("ATK").font(Theme.label(9)).tracking(1.2).foregroundStyle(Theme.attack)
-                Text(StatText.percent(attack.rate)).font(Theme.display(30)).monospacedDigit()
+            HStack(alignment: .lastTextBaseline) {
+                StatCell(label: "Attack", value: StatText.percent(attack.rate), size: 46)
                 Spacer()
-                Text("ROUNDS WON").font(Theme.label(8)).tracking(1.4).foregroundStyle(Theme.textFaint)
+                Text("Rounds won")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Theme.textDim)
                 Spacer()
-                Text(StatText.percent(defense.rate)).font(Theme.display(30)).monospacedDigit()
-                Text("DEF").font(Theme.label(9)).tracking(1.2).foregroundStyle(Theme.defense)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("Defense").smallEyebrow()
+                    Text(StatText.percent(defense.rate)).font(Theme.serif(46)).foregroundStyle(Theme.text)
+                }
             }
             GeometryReader { proxy in
                 let half = proxy.size.width / 2 - 2
                 HStack(spacing: 4) {
                     ZStack(alignment: .trailing) {
-                        Capsule().fill(.white.opacity(0.08))
-                        Capsule().fill(Theme.attack.gradient)
+                        Rectangle().fill(Theme.hairlineStrong)
+                        Rectangle().fill(Theme.attack)
                             .frame(width: half * CGFloat(attack.rate ?? 0) / 100)
                             .scaleEffect(x: grown ? 1 : 0.02, anchor: .trailing)
                     }
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.08))
-                        Capsule().fill(Theme.defense.gradient)
+                        Rectangle().fill(Theme.hairlineStrong)
+                        Rectangle().fill(Theme.defense)
                             .frame(width: half * CGFloat(defense.rate ?? 0) / 100)
                             .scaleEffect(x: grown ? 1 : 0.02, anchor: .leading)
                     }
                 }
             }
-            .frame(height: 10)
+            .frame(height: 3)
         }
-        .statCard()
+        .statSection()
         .onAppear {
-            withAnimation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.1)) { grown = true }
+            withAnimation(.growIn.delay(0.25)) { grown = true }
         }
     }
 }
@@ -91,61 +94,56 @@ private struct MapTile: View {
     @Environment(MatchesModel.self) private var matches
     let line: CareerStats.Line
     let index: Int
-    @State private var shown = false
 
     var body: some View {
         let map = matches.assets?.map(line.key)
-        let good = line.winRate >= 50
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text((map?.name ?? "Map").uppercased())
-                    .font(Theme.display(22))
+                Text(map?.name ?? "Map")
+                    .font(Theme.serif(26))
+                    .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 4)
                 Text("\(line.winRate)%")
-                    .font(.system(size: 12, weight: .heavy).monospacedDigit())
-                    .foregroundStyle(good ? Theme.win : Theme.loss)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background((good ? Theme.win : Theme.loss).opacity(0.16), in: .capsule)
+                    .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(line.winRate >= 50 ? Theme.win : Theme.loss)
             }
             Text(StatText.wins(line.wins, line.games))
-                .font(Theme.label(9)).tracking(1)
-                .foregroundStyle(Theme.textDim)
-            Spacer(minLength: 2)
-            sideBar(Theme.attack, line.attack.rate)
-            sideBar(Theme.defense, line.defense.rate)
+                .font(.system(size: 12.5).monospacedDigit())
+                .foregroundStyle(Theme.text.opacity(0.8))
+            Spacer(minLength: 10)
+            VStack(spacing: 5) {
+                sideBar(Theme.attack, line.attack.rate)
+                sideBar(Theme.defense, line.defense.rate)
+            }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .frame(maxWidth: .infinity, minHeight: 128, alignment: .topLeading)
         .background {
             ZStack {
                 FillImage(url: map?.banner)
-                LinearGradient(colors: [.black.opacity(0.35), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Theme.ground.opacity(0.5), Theme.ground.opacity(0.88)], startPoint: .top, endPoint: .bottom)
             }
-            .clipShape(.rect(cornerRadius: Theme.chipRadius + 4))
         }
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.chipRadius + 4))
-        .scaleEffect(shown ? 1 : 0.9)
-        .opacity(shown ? 1 : 0)
-        .onAppear {
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.75).delay(Double(min(index, 8)) * 0.05)) { shown = true }
-        }
+        .clipShape(.rect(cornerRadius: Theme.cardRadius))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.hairline, lineWidth: 1))
+        .develop(delay: 0.08 + Double(min(index, 8)) * 0.07)
     }
 
     private func sideBar(_ color: Color, _ rate: Int?) -> some View {
         HStack(spacing: 6) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.1))
-                    Capsule().fill(color).frame(width: proxy.size.width * CGFloat(rate ?? 0) / 100)
+                    Rectangle().fill(Theme.hairlineStrong)
+                    Rectangle().fill(color).frame(width: proxy.size.width * CGFloat(rate ?? 0) / 100)
                 }
             }
-            .frame(height: 4)
+            .frame(height: 2)
             Text(StatText.percent(rate))
-                .font(.system(size: 10, weight: .bold).monospacedDigit())
-                .foregroundStyle(Theme.textDim)
+                .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                .foregroundStyle(Theme.text.opacity(0.8))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(width: 34, alignment: .trailing)

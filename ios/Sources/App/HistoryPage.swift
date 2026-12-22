@@ -330,7 +330,7 @@ struct MatchRow: View {
                             .fixedSize()
                     }
                 }
-                Text("\(Text(summary.outcome.label.capitalized).foregroundStyle(summary.outcome.color))\(meta)")
+                Text("\(Text(summary.outcome.label).foregroundStyle(summary.outcome.color))\(meta)")
                     .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textDim)
                     .lineLimit(1)
@@ -397,18 +397,5 @@ struct PendingMatchRow: View {
         }
         .frame(height: 78)
         .hairlineBelow()
-    }
-}
-
-struct RRChip: View {
-    let earned: Int
-
-    var body: some View {
-        Text("\(StatText.signed(earned)) RR")
-            .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
-            .foregroundStyle(earned >= 0 ? Theme.win : Theme.loss)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .overlay(Capsule().strokeBorder(Theme.hairlineStrong, lineWidth: 1))
     }
 }

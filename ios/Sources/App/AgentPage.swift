@@ -15,16 +15,17 @@ struct AgentPage: View {
         let career = matches.career { $0.agent == id }
         let agent = matches.assets?.agent(id)
         ScrollView {
-            VStack(spacing: 12) {
-                hero(career, agent)
+            VStack(spacing: 0) {
+                hero(career, agent).develop()
                 if career.games == 0 {
                     EmptyScope()
                 } else {
-                    PillTabs(Tab.allCases.map { ($0, $0.rawValue) }, selection: $tab)
+                    UnderlineTabs(Tab.allCases.map { ($0, $0.rawValue) }, selection: $tab)
+                        .padding(.top, 10)
                     switch tab {
                     case .stats: stats(career)
                     case .maps: maps(career)
-                    case .guns: KillBars(lines: career.guns).statCard()
+                    case .guns: KillBars(lines: career.guns).padding(.top, 20)
                     }
                 }
             }
@@ -39,11 +40,10 @@ struct AgentPage: View {
     private func hero(_ career: CareerStats, _ agent: MatchAssets.AgentInfo?) -> some View {
         HStack(alignment: .bottom, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(agent?.role ?? "Agent") · \(career.games == 1 ? "1 game" : "\(career.games) games")".uppercased())
-                    .font(Theme.label(9)).tracking(1.4)
-                    .foregroundStyle(agent?.tint ?? Theme.accent)
-                Text((agent?.name ?? "Agent").uppercased())
-                    .font(Theme.display(50))
+                Text("\(agent?.role ?? "Agent") · \(career.games == 1 ? "1 game" : "\(career.games) games")").eyebrow()
+                Text(agent?.name ?? "Agent")
+                    .font(Theme.serif(54))
+                    .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 HStack(spacing: 6) {
@@ -51,9 +51,9 @@ struct AgentPage: View {
                     Text("\(career.losses)L").foregroundStyle(Theme.loss)
                     Text("· \(StatText.percent(career.winRate))").foregroundStyle(Theme.textDim)
                 }
-                .font(.system(size: 15, weight: .heavy).monospacedDigit())
+                .font(.system(size: 15, weight: .medium).monospacedDigit())
             }
-            .padding(18)
+            .padding(20)
             Spacer(minLength: 0)
             FillImage(url: agent?.portrait ?? agent?.icon, alignment: .top)
                 .frame(width: 150, height: 180)
@@ -61,29 +61,28 @@ struct AgentPage: View {
         }
         .frame(maxWidth: .infinity)
         .background {
-            RadialGradient(colors: [(agent?.tint ?? Theme.violet).opacity(0.6), .clear], center: .bottomTrailing,
-                           startRadius: 5, endRadius: 280)
-                .clipShape(.rect(cornerRadius: Theme.cardRadius))
+            RadialGradient(colors: [(agent?.tint ?? Theme.fallbackTier).opacity(0.32), .clear], center: .bottomTrailing,
+                           startRadius: 0, endRadius: 280)
         }
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.cardRadius))
+        .galleryCard(radius: Theme.heroRadius)
+        .clipShape(.rect(cornerRadius: Theme.heroRadius))
     }
 
     private func stats(_ career: CareerStats) -> some View {
-        VStack(spacing: 12) {
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 16) {
+        VStack(spacing: 20) {
+            Grid(alignment: .leading, horizontalSpacing: 34, verticalSpacing: 16) {
                 GridRow {
-                    StatCell(label: "K/D", value: StatText.kd(career.kd), size: 28)
-                    StatCell(label: "Avg PS", value: StatText.number(career.performance), size: 28)
-                    StatCell(label: "HS%", value: StatText.percent(career.shots.percent(\.head)), size: 28)
+                    StatCell(label: "K/D", value: StatText.kd(career.kd), size: 36)
+                    StatCell(label: "Avg PS", value: StatText.number(career.performance), size: 36)
+                    StatCell(label: "HS%", value: StatText.percent(career.shots.percent(\.head)), size: 36)
                 }
                 GridRow {
-                    StatCell(label: "ADR", value: StatText.number(career.adr), size: 28)
-                    StatCell(label: "KAST", value: StatText.percent(career.kast), size: 28)
-                    StatCell(label: "FK · FD", value: "\(career.firstKills)·\(career.firstDeaths)", size: 28)
+                    StatCell(label: "ADR", value: StatText.number(career.adr), size: 36)
+                    StatCell(label: "KAST", value: StatText.percent(career.kast), size: 36)
+                    StatCell(label: "FK · FD", value: "\(career.firstKills) · \(career.firstDeaths)", size: 36)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .statCard()
+            .statSection()
             HStack(spacing: 8) {
                 StatTileSmall(label: "3K", value: "\(career.multiKills[1])")
                 StatTileSmall(label: "4K", value: "\(career.multiKills[2])")
@@ -94,16 +93,15 @@ struct AgentPage: View {
     }
 
     private func maps(_ career: CareerStats) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 0) {
             ForEach(career.maps) { line in
                 NavigationLink(value: MapRoute(url: line.key)) {
                     LineRow(title: matches.assets?.map(line.key)?.name ?? "Map", image: matches.assets?.map(line.key)?.banner,
                             wide: true, line: line)
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(RowPressStyle())
             }
         }
-        .statCard(padding: 12)
     }
 }
 
@@ -115,27 +113,40 @@ struct LineRow: View {
     let line: CareerStats.Line
 
     var body: some View {
-        HStack(spacing: 10) {
-            RemoteImage(url: image, contentMode: wide ? .fill : .fit)
-                .frame(width: wide ? 64 : 34, height: 34)
-                .clipShape(.rect(cornerRadius: 9))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.uppercased()).font(Theme.label(10)).tracking(0.8).lineLimit(1)
-                Text(line.games == 1 ? "1 GAME" : "\(line.games) GAMES").font(Theme.label(8)).foregroundStyle(Theme.textFaint)
+        HStack(spacing: 14) {
+            Group {
+                if wide {
+                    FillImage(url: image)
+                        .frame(width: 78, height: 44)
+                        .clipShape(.rect(cornerRadius: 10))
+                } else {
+                    RemoteImage(url: image)
+                        .frame(width: 42, height: 42)
+                        .background(Theme.surface)
+                        .clipShape(.circle)
+                }
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .font(Theme.serif(21))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                Text("\(line.games == 1 ? "1 game" : "\(line.games) games") · \(StatText.wins(line.wins, line.games))")
+                    .font(.system(size: 12.5).monospacedDigit())
+                    .foregroundStyle(Theme.textDim)
+                    .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Text(StatText.wins(line.wins, line.games))
-                .font(.system(size: 12, weight: .bold).monospacedDigit())
-                .foregroundStyle(Theme.textDim)
             Text("\(line.winRate)%")
-                .font(.system(size: 14, weight: .heavy).monospacedDigit())
                 .foregroundStyle(line.winRate >= 50 ? Theme.win : Theme.loss)
-                .frame(width: 44, alignment: .trailing)
+                .frame(width: 46, alignment: .trailing)
             Text(StatText.kd(line.kd))
-                .font(.system(size: 14, weight: .heavy).monospacedDigit())
+                .foregroundStyle(Theme.text)
                 .frame(width: 40, alignment: .trailing)
         }
-        .padding(.vertical, 4)
+        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+        .frame(height: 68)
         .contentShape(.rect)
+        .hairlineBelow()
     }
 }

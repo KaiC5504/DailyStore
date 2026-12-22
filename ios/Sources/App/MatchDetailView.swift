@@ -15,22 +15,29 @@ struct MatchDetailView: View {
     var body: some View {
         ScrollView {
             if let match {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 0) {
                     MatchHeader(match: match, me: me, rr: matches.summaries.first { $0.id == match.id }?.rrEarned)
-                    PillTabs(tabs(match).map { ($0, $0.rawValue) }, selection: $tab)
+                    UnderlineTabs(tabs(match).map { ($0, $0.rawValue) }, selection: $tab)
                         .padding(.horizontal, Theme.gutter)
+                        .padding(.top, 10)
+                        .padding(.bottom, 20)
                     switch tab {
                     case .summary:
                         if let mine = match.player(me) {
                             PerformanceCard(match: match, player: mine, title: "Your game")
                                 .padding(.horizontal, Theme.gutter)
+                                .develop()
                         }
                         let moments = match.moments(for: me)
                         if !moments.isEmpty {
                             MomentsRow(moments: moments)
+                                .padding(.top, 26)
+                                .develop(delay: 0.08)
                         }
                         if match.hasRounds {
                             RoundsStrip(match: match, me: me) { round = $0 }
+                                .padding(.top, 26)
+                                .develop(delay: 0.16)
                         }
                     case .scoreboard:
                         Scoreboard(match: match, me: me) { player = $0 }
@@ -50,7 +57,7 @@ struct MatchDetailView: View {
                                        description: Text("Pull to refresh the match list and try again."))
                     .padding(.top, 120)
             } else {
-                ProgressView().tint(.white).padding(.top, 160)
+                ProgressView().tint(Theme.textDim).padding(.top, 160)
             }
         }
         .scrollIndicators(.hidden)
@@ -100,31 +107,34 @@ private struct MatchHeader: View {
         let map = matches.assets?.map(match.mapURL)
         ZStack(alignment: .bottomLeading) {
             FillImage(url: map?.splash)
-                .frame(height: 300)
-            LinearGradient(colors: [.clear, Theme.ink.opacity(0.6), Theme.ink], startPoint: .top, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(matches.queueName(match.isCustom ? MatchesModel.customFilter : match.queue)) · \(map?.name ?? "Unknown map")".uppercased())
-                    .font(Theme.label(11)).tracking(2)
-                    .foregroundStyle(Theme.textDim)
-                Text(outcome.label)
-                    .font(Theme.display(64))
-                    .foregroundStyle(outcome.color)
-                    .shadow(color: outcome.color.opacity(0.5), radius: 20)
-                HStack(alignment: .center, spacing: 12) {
+                .frame(height: 320)
+            LinearGradient(colors: [.clear, Theme.ground.opacity(0.55), Theme.ground], startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(matches.queueName(match.isCustom ? MatchesModel.customFilter : match.queue)) · \(map?.name ?? "Unknown map")")
+                    .eyebrow(Theme.text.opacity(0.8))
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(outcome.label)
+                        .foregroundStyle(outcome.color)
+                    Spacer(minLength: 0)
                     if let score = match.score(for: me) {
-                        Text("\(score.mine) : \(score.theirs)")
-                            .font(Theme.display(40))
-                            .monospacedDigit()
+                        Text("\(score.mine)–\(score.theirs)")
+                            .foregroundStyle(Theme.text)
                     }
-                    if let rr { RRChip(earned: rr) }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(match.start.formatted(date: .abbreviated, time: .shortened))
-                        Text("\(Int(match.length / 60)) min")
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.textDim)
                 }
+                .font(Theme.serif(64))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                HStack(spacing: 6) {
+                    Text("\(match.start.formatted(date: .abbreviated, time: .shortened)) · \(Int(match.length / 60)) min")
+                        .foregroundStyle(Theme.textDim)
+                    Spacer(minLength: 8)
+                    if let rr {
+                        Text("\(StatText.signed(rr)) RR")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(rr >= 0 ? Theme.win : Theme.loss)
+                    }
+                }
+                .font(.system(size: 14).monospacedDigit())
             }
             .padding(.horizontal, Theme.gutter)
             .padding(.bottom, 4)
@@ -142,12 +152,10 @@ struct PerformanceCard: View {
         let agent = matches.assets?.agent(player.agent)
         HStack(alignment: .bottom, spacing: 0) {
             FillImage(url: agent?.portrait ?? agent?.icon, alignment: .top)
-                .frame(width: 96, height: 150)
+                .frame(width: 104, height: 172)
                 .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
-            VStack(alignment: .leading, spacing: 10) {
-                Text(title.uppercased())
-                    .font(Theme.label(10)).tracking(1.6)
-                    .foregroundStyle(Theme.textDim)
+            VStack(alignment: .leading, spacing: 8) {
+                SectionLabel(title)
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
                     GridRow {
                         StatCell(label: match.ratingLabel, value: "\(match.rating(player))")
@@ -166,11 +174,11 @@ struct PerformanceCard: View {
             Spacer(minLength: 0)
         }
         .background {
-            RadialGradient(colors: [(agent?.tint ?? Theme.violet).opacity(0.5), .clear], center: .bottomLeading,
-                           startRadius: 5, endRadius: 220)
-                .clipShape(.rect(cornerRadius: Theme.cardRadius))
+            RadialGradient(colors: [(agent?.tint ?? Theme.fallbackTier).opacity(0.3), .clear], center: .bottomLeading,
+                           startRadius: 0, endRadius: 230)
         }
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.cardRadius))
+        .galleryCard()
+        .clipShape(.rect(cornerRadius: Theme.cardRadius))
     }
 }
 
@@ -188,7 +196,7 @@ private struct RoundsStrip: View {
                 HStack(spacing: 6) {
                     ForEach(match.rounds) { round in
                         if round.number == match.halftime {
-                            Capsule().fill(.white.opacity(0.25)).frame(width: 2, height: 40).padding(.horizontal, 4)
+                            Rectangle().fill(Theme.hairlineStrong).frame(width: 1, height: 40).padding(.horizontal, 4)
                         }
                         Button { select(round) } label: {
                             RoundChip(round: round, won: round.winner == team)
@@ -210,16 +218,18 @@ private struct RoundChip: View {
 
     var body: some View {
         let color = won ? Theme.win : Theme.loss
-        VStack(spacing: 5) {
+        VStack(spacing: 6) {
             Text("\(round.number + 1)")
-                .font(.system(size: 11, weight: .heavy).monospacedDigit())
+                .font(.system(size: 12, weight: .medium).monospacedDigit())
                 .foregroundStyle(Theme.textDim)
             Image(systemName: round.symbol)
-                .font(.system(size: 14, weight: .bold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(color)
         }
-        .frame(width: 36, height: 54)
-        .glassEffect(.regular.tint(color.opacity(won ? 0.25 : 0.12)).interactive(), in: .rect(cornerRadius: 10))
+        .frame(width: 44, height: 60)
+        .overlay(alignment: .bottom) { color.frame(height: 2) }
+        .background(Theme.surface)
+        .clipShape(.rect(cornerRadius: 10))
     }
 }
 
@@ -262,15 +272,14 @@ struct RoundSheet: View {
     var body: some View {
         let won = round.winner == myTeam
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("ROUND \(round.number + 1)")
-                        .font(Theme.display(40))
-                    Text("\(won ? "Won" : "Lost") · \(round.resultText)")
-                        .font(Theme.label(11)).tracking(1.2)
-                        .foregroundStyle(won ? Theme.win : Theme.loss)
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(won ? "Won" : "Lost") · \(round.resultText)").eyebrow(won ? Theme.win : Theme.loss)
+                Text("Round \(round.number + 1)")
+                    .font(Theme.serif(46))
+                    .foregroundStyle(Theme.text)
                 SectionLabel("Kill feed")
+                    .padding(.top, 14)
+                    .padding(.bottom, 2)
                 if events.isEmpty {
                     Text("No kills recorded this round.").font(.footnote).foregroundStyle(Theme.textDim)
                 }
@@ -285,6 +294,8 @@ struct RoundSheet: View {
                 }
                 if round.players.contains(where: { $0.loadout > 0 }) {
                     SectionLabel("Loadouts")
+                        .padding(.top, 24)
+                        .padding(.bottom, 2)
                     ForEach(loadoutOrder, id: \.id) { economy in economyRow(economy) }
                 }
             }
@@ -318,8 +329,8 @@ struct RoundSheet: View {
         let victim = match.player(kill.victim)
         return HStack(spacing: 8) {
             Text(clock(kill.time))
-                .font(.caption2.weight(.bold).monospacedDigit())
-                .foregroundStyle(Theme.textFaint)
+                .font(.system(size: 12).monospacedDigit())
+                .foregroundStyle(Theme.textDim)
                 .frame(width: 34, alignment: .leading)
             PlayerTag(player: killer, name: name(kill.killer), color: color(kill.killer), isMe: kill.killer == me)
             Spacer(minLength: 4)
@@ -328,24 +339,25 @@ struct RoundSheet: View {
             PlayerTag(player: victim, name: name(kill.victim), color: color(kill.victim), isMe: kill.victim == me, trailing: true)
                 .opacity(0.8)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .glassEffect(.regular, in: .rect(cornerRadius: 12))
+        .frame(height: 46)
+        .hairlineBelow()
     }
 
     private func objectiveRow(time: Int, symbol: String, text: String) -> some View {
         HStack(spacing: 8) {
             Text(clock(time))
-                .font(.caption2.weight(.bold).monospacedDigit())
-                .foregroundStyle(Theme.textFaint)
+                .font(.system(size: 12).monospacedDigit())
+                .foregroundStyle(Theme.textDim)
                 .frame(width: 34, alignment: .leading)
             Image(systemName: symbol).foregroundStyle(Theme.newItem)
-            Text(text).font(.footnote.weight(.semibold))
+            Text(text)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
             Spacer()
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .glassEffect(.regular.tint(Theme.newItem.opacity(0.12)), in: .rect(cornerRadius: 12))
+        .frame(height: 46)
+        .hairlineBelow()
     }
 
     private func economyRow(_ economy: Match.RoundPlayer) -> some View {
@@ -353,23 +365,25 @@ struct RoundSheet: View {
         let weapon = matches.assets?.weapon(economy.weapon)
         return HStack(spacing: 10) {
             RemoteImage(url: player.flatMap { matches.assets?.agent($0.agent)?.icon })
-                .frame(width: 26, height: 26)
-                .clipShape(.rect(cornerRadius: 6))
+                .frame(width: 32, height: 32)
+                .background(Theme.surface)
+                .clipShape(.circle)
             VStack(alignment: .leading, spacing: 1) {
-                Text(name(economy.id)).font(.caption.weight(.bold)).foregroundStyle(color(economy.id)).lineLimit(1)
+                Text(name(economy.id)).font(.system(size: 14, weight: .semibold)).foregroundStyle(color(economy.id)).lineLimit(1)
                 Text([weapon?.name, matches.assets?.armor(economy.armor)].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption2).foregroundStyle(Theme.textDim).lineLimit(1)
+                    .font(.system(size: 12)).foregroundStyle(Theme.textDim).lineLimit(1)
             }
             Spacer()
             RemoteImage(url: weapon?.icon).frame(width: 54, height: 18)
             VStack(alignment: .trailing, spacing: 1) {
-                Text(economy.loadout, format: .number).font(.caption.weight(.heavy).monospacedDigit())
-                Text("spent \(economy.spent)").font(.caption2.monospacedDigit()).foregroundStyle(Theme.textFaint)
+                Text(economy.loadout, format: .number).font(.system(size: 14, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Theme.text)
+                Text("spent \(economy.spent)").font(.system(size: 12).monospacedDigit()).foregroundStyle(Theme.textDim)
             }
-            .frame(width: 64, alignment: .trailing)
+            .frame(width: 78, alignment: .trailing)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .frame(height: 54)
+        .hairlineBelow()
     }
 
     private func clock(_ ms: Int) -> String {
@@ -390,16 +404,16 @@ private struct PlayerTag: View {
             if trailing { label }
             RemoteImage(url: player.flatMap { matches.assets?.agent($0.agent)?.icon })
                 .frame(width: 24, height: 24)
-                .background(color.opacity(0.25), in: .rect(cornerRadius: 6))
-                .clipShape(.rect(cornerRadius: 6))
+                .background(color.opacity(0.25))
+                .clipShape(.circle)
             if !trailing { label }
         }
     }
 
     private var label: some View {
         Text(name)
-            .font(.caption.weight(isMe ? .heavy : .semibold))
-            .foregroundStyle(isMe ? .white : color)
+            .font(.system(size: 13, weight: isMe ? .bold : .medium))
+            .foregroundStyle(isMe ? Theme.text : color)
             .lineLimit(1)
             .frame(maxWidth: 92, alignment: trailing ? .trailing : .leading)
     }
@@ -445,50 +459,52 @@ struct PlayerMatchSheet: View {
         let agent = matches.assets?.agent(player.agent)
         let tier = matches.assets?.tier(player.tier)
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text((agent?.name ?? "Agent").uppercased())
-                            .font(Theme.label(10)).tracking(1.6)
-                            .foregroundStyle(agent?.tint ?? Theme.accent)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(agent?.name ?? "Agent").eyebrow()
                         Text(player.name.isEmpty ? "Name hidden" : player.name)
-                            .font(Theme.display(34))
+                            .font(Theme.serif(42))
+                            .foregroundStyle(Theme.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                         if !player.tag.isEmpty {
-                            Text("#\(player.tag)").font(.footnote.weight(.semibold)).foregroundStyle(Theme.textDim)
+                            Text("#\(player.tag)").font(.system(size: 13)).foregroundStyle(Theme.textDim)
                         }
                     }
                     Spacer()
                     if player.tier >= 3 {
                         VStack(spacing: 2) {
                             RemoteImage(url: tier?.icon).frame(width: 44, height: 44)
-                            Text(tier?.name.uppercased() ?? "").font(Theme.label(8)).tracking(1)
-                                .foregroundStyle(tier.map { Color(rgbaHex: $0.color) } ?? Theme.textDim)
+                            Text(tier?.name ?? "").font(.system(size: 12.5)).foregroundStyle(Theme.textDim)
                         }
                     }
                 }
                 PerformanceCard(match: match, player: player, title: player.id == me ? "Your game" : "This match")
+                    .padding(.top, 16)
                 let duels = match.duels(player).filter { $0.kills + $0.deaths > 0 }
                 if !duels.isEmpty {
-                    SectionLabel("Kills · deaths against")
+                    SectionLabel("Kills and deaths against")
+                        .padding(.top, 26)
+                        .padding(.bottom, 2)
                     ForEach(duels, id: \.opponent.id) { duel in
                         HStack(spacing: 10) {
                             RemoteImage(url: matches.assets?.agent(duel.opponent.agent)?.icon)
-                                .frame(width: 30, height: 30)
-                                .clipShape(.rect(cornerRadius: 8))
+                                .frame(width: 34, height: 34)
+                                .background(Theme.surface)
+                                .clipShape(.circle)
                             Text(duel.opponent.name.isEmpty ? (matches.assets?.agent(duel.opponent.agent)?.name ?? "Player") : duel.opponent.name)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(Theme.text)
                                 .lineLimit(1)
                             Spacer()
                             Text("\(duel.kills)").foregroundStyle(Theme.win)
                             Text("–").foregroundStyle(Theme.textFaint)
                             Text("\(duel.deaths)").foregroundStyle(Theme.loss)
                         }
-                        .font(.system(size: 16, weight: .heavy).monospacedDigit())
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .glassEffect(.regular, in: .rect(cornerRadius: Theme.chipRadius))
+                        .font(.system(size: 16, weight: .semibold).monospacedDigit())
+                        .frame(height: 54)
+                        .hairlineBelow()
                     }
                 }
             }

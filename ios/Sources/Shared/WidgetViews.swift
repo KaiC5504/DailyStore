@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ValorantCore
 import WidgetKit
 
 struct StoreWidgetView: View {
@@ -32,24 +33,25 @@ struct StoreWidgetView: View {
             Image(systemName: systemImage).font(.title3)
             Text(text).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
     }
 }
 
 struct WidgetBackdrop: View {
-    var tint: Color = Theme.accent
-
-    var body: some View {
-        ZStack {
-            Theme.ink
-            RadialGradient(colors: [tint.opacity(0.45), .clear], center: .topTrailing, startRadius: 5, endRadius: 220)
-            RadialGradient(colors: [Theme.violet.opacity(0.35), .clear], center: .bottomLeading, startRadius: 5, endRadius: 200)
-        }
-    }
+    var body: some View { Theme.ground }
 }
 
-private func tierColor(_ item: WidgetItem) -> Color {
-    item.colorHex.map(Color.init(rgbaHex:)) ?? Theme.fallbackTier
+private func tierText(_ item: WidgetItem) -> Color {
+    item.colorHex.map(Theme.tierText) ?? Theme.textDim
+}
+
+private extension View {
+    /// Surface tile with a hairline edge; a wishlisted skin's edge is solid ivory.
+    func widgetTile(_ item: WidgetItem, radius: CGFloat) -> some View {
+        background(Theme.surface, in: .rect(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius)
+                .strokeBorder(item.wishlisted ? Theme.text : Theme.hairline, lineWidth: item.wishlisted ? 1.5 : 1))
+    }
 }
 
 private struct SkinThumb: View {
@@ -60,8 +62,6 @@ private struct SkinThumb: View {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
-                .rotationEffect(.degrees(-8))
-                .shadow(color: tierColor(item).opacity(0.7), radius: 6)
         } else {
             Image(systemName: "photo").foregroundStyle(Theme.textFaint)
         }
@@ -73,12 +73,12 @@ private struct ResetLine: View {
 
     var body: some View {
         if entry.expired {
-            Text("New store ready").font(.system(size: 11, weight: .heavy))
+            Text("New store ready").font(.system(size: 11.5, weight: .semibold))
         } else {
             HStack(spacing: 3) {
-                Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 9, weight: .bold))
+                Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 9, weight: .semibold))
                 Text(timerInterval: entry.date...max(entry.date, entry.resetsAt), countsDown: true)
-                    .font(.system(size: 11, weight: .heavy).monospacedDigit())
+                    .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
             }
         }
     }
@@ -90,9 +90,9 @@ struct SmallStoreView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("TODAY").font(Theme.label(10)).tracking(1.4).foregroundStyle(Theme.accent)
+                Text("Today").font(Theme.serif(20, italic: true))
                 Spacer()
-                if entry.wishlistCount > 0 { Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.accent) }
+                if entry.wishlistCount > 0 { Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.heart) }
             }
             Grid(horizontalSpacing: 6, verticalSpacing: 6) {
                 GridRow { cell(0); cell(1) }
@@ -100,7 +100,7 @@ struct SmallStoreView: View {
             }
             ResetLine(entry: entry).foregroundStyle(Theme.textDim)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
     }
 
     @ViewBuilder private func cell(_ index: Int) -> some View {
@@ -109,8 +109,7 @@ struct SmallStoreView: View {
             SkinThumb(item: item)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(4)
-                .background(tierColor(item).opacity(0.18), in: .rect(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(item.wishlisted ? Theme.accent : .clear, lineWidth: 1.5))
+                .widgetTile(item, radius: 10)
         } else {
             Color.clear
         }
@@ -123,7 +122,7 @@ struct MediumStoreView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("TODAY'S STORE").font(Theme.display(18))
+                Text("Today’s \(Text("four").font(Theme.serif(22, italic: true)))").font(Theme.serif(22))
                 Spacer()
                 ResetLine(entry: entry).foregroundStyle(Theme.textDim)
             }
@@ -132,25 +131,25 @@ struct MediumStoreView: View {
                 GridRow { tile(2); tile(3) }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
     }
 
     @ViewBuilder private func tile(_ index: Int) -> some View {
         if entry.items.indices.contains(index) {
             let item = entry.items[index]
+            let name = SkinName(item.name)
             HStack(spacing: 6) {
                 SkinThumb(item: item).frame(width: 56, height: 30)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(item.name).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                    Text("\(item.price) VP").font(.system(size: 10, weight: .heavy).monospacedDigit())
-                        .foregroundStyle(tierColor(item))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(name.collection).font(Theme.serif(15)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("\(item.price) VP").font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(tierText(item))
                 }
                 Spacer(minLength: 0)
             }
             .padding(6)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(tierColor(item).opacity(0.16), in: .rect(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(item.wishlisted ? Theme.accent : .clear, lineWidth: 1.5))
+            .widgetTile(item, radius: 12)
         } else {
             Color.clear
         }
@@ -163,41 +162,42 @@ struct LargeStoreView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("DAILY OFFERS").font(Theme.label(10)).tracking(1.6).foregroundStyle(Theme.accent)
-                    Text("TODAY'S STORE").font(Theme.display(28))
-                }
+                Text("Today’s \(Text("four").font(Theme.serif(30, italic: true)))").font(Theme.serif(30))
                 Spacer()
                 if let vp = entry.vp {
-                    Text("\(vp) VP").font(.system(size: 13, weight: .heavy).monospacedDigit()).foregroundStyle(Theme.textDim)
+                    Text("\(vp) VP").font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.textDim)
                 }
             }
             ForEach(entry.items, id: \.levelID) { item in
-                HStack(spacing: 10) {
+                let name = SkinName(item.name)
+                HStack(spacing: 12) {
                     SkinThumb(item: item).frame(width: 96, height: 42)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.name.uppercased()).font(Theme.display(17)).lineLimit(1).minimumScaleFactor(0.6)
-                        Text("\(item.price) VP").font(.system(size: 12, weight: .heavy).monospacedDigit())
-                            .foregroundStyle(tierColor(item))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(name.collection).font(Theme.serif(20)).lineLimit(1).minimumScaleFactor(0.6)
+                        if !name.weapon.isEmpty {
+                            Text(name.weapon).font(.system(size: 11.5)).foregroundStyle(Theme.textDim)
+                        }
                     }
                     Spacer(minLength: 0)
-                    if item.wishlisted { Image(systemName: "heart.fill").foregroundStyle(Theme.accent) }
+                    if item.wishlisted { Image(systemName: "heart.fill").font(.system(size: 13)).foregroundStyle(Theme.heart) }
+                    Text("\(item.price) VP").font(.system(size: 13, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(tierText(item))
                 }
-                .padding(8)
+                .padding(.horizontal, 10)
                 .frame(maxHeight: .infinity)
-                .background(tierColor(item).opacity(0.15), in: .rect(cornerRadius: 14))
+                .widgetTile(item, radius: Theme.tileRadius)
             }
             HStack {
                 ResetLine(entry: entry)
                 Spacer()
                 if let night = entry.nightMarketCount {
-                    Label("Night Market · \(night)", systemImage: "moon.stars.fill")
-                        .font(.system(size: 11, weight: .bold))
+                    Label("Night Market · \(night)", systemImage: "moon")
+                        .font(.system(size: 11.5, weight: .medium))
                 }
             }
             .foregroundStyle(Theme.textDim)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
     }
 }
 

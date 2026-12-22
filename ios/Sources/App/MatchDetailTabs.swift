@@ -30,18 +30,19 @@ struct MomentsRow: View {
         let (text, color): (String, Color) = switch moment.kind {
         case .ace: ("Ace", Theme.gold)
         case .quad: ("4K", Theme.gold)
-        case .triple: ("3K", .white)
+        case .triple: ("3K", Theme.text)
         case let .clutch(enemies): ("Clutch 1v\(enemies)", Theme.win)
         case .ecoWin: ("Eco win", Theme.gold)
         case .defuse: ("Defuse", Theme.defense)
         }
-        return HStack(spacing: 5) {
-            Text("R\(moment.round + 1)").font(Theme.label(9)).foregroundStyle(Theme.textDim)
-            Text(text.uppercased()).font(Theme.label(10)).tracking(0.6).foregroundStyle(color)
+        return HStack(spacing: 6) {
+            Text("R\(moment.round + 1)").foregroundStyle(Theme.textDim)
+            Text(text).fontWeight(.semibold).foregroundStyle(color)
         }
-        .padding(.horizontal, 11)
-        .padding(.vertical, 7)
-        .background(color.opacity(0.16), in: .capsule)
+        .font(.system(size: 13).monospacedDigit())
+        .padding(.horizontal, 14)
+        .frame(height: 36)
+        .overlay(Capsule().strokeBorder(Theme.hairlineStrong, lineWidth: 1))
     }
 }
 
@@ -62,7 +63,7 @@ struct Scoreboard: View {
     /// The owner's side first, each sorted by rating; free-for-all modes are one list by kills.
     static func ordered(_ match: Match, me: String) -> [Block] {
         guard match.hasSides, let mine = match.player(me)?.team else {
-            return [Block(title: "Players", score: nil, color: .white,
+            return [Block(title: "Players", score: nil, color: Theme.text,
                           players: match.players.sorted { ($0.kills, $0.score) > ($1.kills, $1.score) })]
         }
         return match.teams.sorted { ($0.id == mine ? 0 : 1) < ($1.id == mine ? 0 : 1) }.map { team in
@@ -72,8 +73,8 @@ struct Scoreboard: View {
         }
     }
 
-    private static let rowHeight: CGFloat = 46
-    private static let labelHeight: CGFloat = 28
+    private static let rowHeight: CGFloat = 52
+    private static let labelHeight: CGFloat = 44
 
     private var columns: [(title: String, width: CGFloat)] {
         [(match.ratingLabel, 46), ("K/D/A", 72), ("ADR", 44), ("DDΔ", 46), ("HS", 44), ("KAST", 48), ("FK", 32), ("FD", 32), ("MK", 32)]
@@ -84,7 +85,7 @@ struct Scoreboard: View {
         let party = match.player(me)?.party
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("PLAYER").font(Theme.label(8)).tracking(1).foregroundStyle(Theme.textFaint)
+                Text("Player").smallEyebrow()
                     .frame(height: 22, alignment: .leading)
                 ForEach(blocks, id: \.title) { block in
                     blockLabel(block)
@@ -102,11 +103,10 @@ struct Scoreboard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 0) {
                         ForEach(columns.indices, id: \.self) { index in
-                            Text(columns[index].title).frame(width: columns[index].width, alignment: .trailing)
+                            Text(columns[index].title).smallEyebrow()
+                                .frame(width: columns[index].width, alignment: .trailing)
                         }
                     }
-                    .font(Theme.label(8)).tracking(1)
-                    .foregroundStyle(Theme.textFaint)
                     .frame(height: 22)
                     ForEach(blocks, id: \.title) { block in
                         Color.clear.frame(height: Self.labelHeight)
@@ -123,16 +123,17 @@ struct Scoreboard: View {
             .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
                                  startPoint: .leading, endPoint: .trailing))
         }
-        .statCard(padding: 10)
+        .develop()
     }
 
     private func blockLabel(_ block: Block) -> some View {
-        HStack(spacing: 6) {
-            Text(block.title.uppercased()).font(Theme.label(9)).tracking(1.2).foregroundStyle(block.color)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            SectionLabel(block.title)
             if let score = block.score {
-                Text("\(score)").font(.system(size: 12, weight: .heavy).monospacedDigit())
+                Text("\(score)").font(Theme.serif(21)).foregroundStyle(block.color)
             }
         }
+        .padding(.bottom, 6)
         .frame(height: Self.labelHeight, alignment: .bottomLeading)
     }
 
@@ -141,16 +142,17 @@ struct Scoreboard: View {
         let tier = matches.assets?.tier(player.tier)
         return HStack(spacing: 7) {
             if let place {
-                Text("\(place)").font(Theme.display(16)).frame(width: 18)
+                Text("\(place)").font(Theme.serif(20)).foregroundStyle(Theme.text).frame(width: 20)
             }
             RemoteImage(url: agent?.icon)
-                .frame(width: 30, height: 30)
-                .background(color.opacity(0.18), in: .rect(cornerRadius: 8))
-                .clipShape(.rect(cornerRadius: 8))
+                .frame(width: 32, height: 32)
+                .background(color.opacity(0.18))
+                .clipShape(.circle)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 3) {
                     Text(player.name.isEmpty ? (agent?.name ?? "Player") : player.name)
-                        .font(.caption.weight(.bold))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.text)
                         .lineLimit(1)
                     if match.mvp == player.id {
                         Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Theme.gold)
@@ -164,16 +166,17 @@ struct Scoreboard: View {
                         RemoteImage(url: tier?.icon).frame(width: 12, height: 12)
                     }
                     Text(player.tag.isEmpty ? (agent?.name ?? "") : "#\(player.tag)")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Theme.textFaint)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textDim)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(.leading, 6)
+        .padding(.leading, player.id == me ? 6 : 0)
         .frame(height: Self.rowHeight)
-        .background(player.id == me ? Theme.win.opacity(0.16) : .clear, in: .rect(cornerRadii: .init(topLeading: 10, bottomLeading: 10)))
+        .background(player.id == me ? Theme.surface : .clear, in: .rect(cornerRadii: .init(topLeading: 12, bottomLeading: 12)))
+        .hairlineBelow()
         .contentShape(.rect)
     }
 
@@ -181,15 +184,15 @@ struct Scoreboard: View {
         let rounds = match.hasRounds
         let delta = match.ddDelta(player)
         let values: [(String, Color)] = [
-            ("\(match.rating(player))", .white),
-            ("\(player.kills)/\(player.deaths)/\(player.assists)", .white),
-            (StatText.number(match.adr(player)), .white),
+            ("\(match.rating(player))", Theme.text),
+            ("\(player.kills)/\(player.deaths)/\(player.assists)", Theme.text),
+            (StatText.number(match.adr(player)), Theme.text),
             (StatText.signed(delta), delta.map { $0 >= 0 ? Theme.win : Theme.loss } ?? Theme.textFaint),
-            (StatText.percent(match.headshotPercent(player)), .white),
-            (StatText.percent(match.kast(player)), .white),
-            (rounds ? "\(match.firstBloods(player))" : "–", .white),
-            (rounds ? "\(match.firstDeaths(player))" : "–", .white),
-            (rounds ? "\(match.multiKillRounds(player))" : "–", .white),
+            (StatText.percent(match.headshotPercent(player)), Theme.text),
+            (StatText.percent(match.kast(player)), Theme.text),
+            (rounds ? "\(match.firstBloods(player))" : "–", Theme.text),
+            (rounds ? "\(match.firstDeaths(player))" : "–", Theme.text),
+            (rounds ? "\(match.multiKillRounds(player))" : "–", Theme.text),
         ]
         return HStack(spacing: 0) {
             ForEach(values.indices, id: \.self) { index in
@@ -198,9 +201,10 @@ struct Scoreboard: View {
                     .frame(width: columns[index].width, alignment: .trailing)
             }
         }
-        .font(.system(size: 13, weight: .heavy).monospacedDigit())
+        .font(.system(size: 13.5, weight: player.id == me ? .semibold : .regular).monospacedDigit())
         .frame(height: Self.rowHeight)
-        .background(player.id == me ? Theme.win.opacity(0.16) : .clear, in: .rect(cornerRadii: .init(bottomTrailing: 10, topTrailing: 10)))
+        .background(player.id == me ? Theme.surface : .clear, in: .rect(cornerRadii: .init(bottomTrailing: 12, topTrailing: 12)))
+        .hairlineBelow()
         .contentShape(.rect)
     }
 }
@@ -215,36 +219,40 @@ struct DuelBars: View {
     var body: some View {
         let duels = match.player(me).map { match.duels($0) }?.filter { $0.kills + $0.deaths > 0 } ?? []
         let most = max(duels.map { max($0.kills, $0.deaths) }.max() ?? 1, 1)
-        VStack(spacing: 10) {
+        VStack(spacing: 0) {
             HStack {
-                Spacer().frame(width: 112)
-                Text("KILLS").foregroundStyle(Theme.win).frame(maxWidth: .infinity, alignment: .trailing)
+                Spacer().frame(width: 126)
+                Text("Kills").smallEyebrow(Theme.win).frame(maxWidth: .infinity, alignment: .trailing)
                 Text("·").foregroundStyle(Theme.textFaint)
-                Text("DEATHS").foregroundStyle(Theme.loss).frame(maxWidth: .infinity, alignment: .leading)
+                Text("Deaths").smallEyebrow(Theme.loss).frame(maxWidth: .infinity, alignment: .leading)
             }
-            .font(Theme.label(8)).tracking(1.2)
+            .padding(.bottom, 4)
             if duels.isEmpty {
-                Text("–").font(Theme.display(22)).foregroundStyle(Theme.textFaint)
+                Text("–").font(Theme.serif(26)).foregroundStyle(Theme.textFaint)
             }
             ForEach(duels, id: \.opponent.id) { duel in
                 let agent = matches.assets?.agent(duel.opponent.agent)
                 HStack(spacing: 8) {
                     RemoteImage(url: agent?.icon)
-                        .frame(width: 28, height: 28)
-                        .clipShape(.rect(cornerRadius: 7))
+                        .frame(width: 34, height: 34)
+                        .background(Theme.surface)
+                        .clipShape(.circle)
                     Text(duel.opponent.name.isEmpty ? (agent?.name ?? "Player") : duel.opponent.name)
-                        .font(.caption.weight(.bold))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.text)
                         .lineLimit(1)
-                        .frame(width: 76, alignment: .leading)
+                        .frame(width: 84, alignment: .leading)
                     bar(duel.kills, most, Theme.win, leading: false)
-                    Rectangle().fill(.white.opacity(0.25)).frame(width: 1, height: 22)
+                    Rectangle().fill(Theme.hairlineStrong).frame(width: 1, height: 22)
                     bar(duel.deaths, most, Theme.loss, leading: true)
                 }
+                .frame(height: 54)
+                .hairlineBelow()
             }
         }
-        .statCard()
+        .develop()
         .onAppear {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.1)) { grown = true }
+            withAnimation(.growIn.delay(0.25)) { grown = true }
         }
     }
 
@@ -255,7 +263,7 @@ struct DuelBars: View {
                 if leading { Spacer(minLength: 0).frame(width: 0) }
                 if !leading { Spacer(minLength: 0) }
                 if !leading { label(count) }
-                Capsule().fill(color.gradient).frame(width: max(width, count > 0 ? 4 : 0), height: 10)
+                Rectangle().fill(color).frame(width: max(width, count > 0 ? 4 : 0), height: 3)
                     .scaleEffect(x: grown ? 1 : 0.02, anchor: leading ? .leading : .trailing)
                 if leading { label(count) }
                 if leading { Spacer(minLength: 0) }
@@ -267,8 +275,8 @@ struct DuelBars: View {
 
     private func label(_ count: Int) -> some View {
         Text("\(count)")
-            .font(.system(size: 13, weight: .heavy).monospacedDigit())
-            .foregroundStyle(count > 0 ? .white : Theme.textFaint)
+            .font(.system(size: 14, weight: .semibold).monospacedDigit())
+            .foregroundStyle(count > 0 ? Theme.text : Theme.textFaint)
     }
 }
 
@@ -295,18 +303,18 @@ struct EconomyTab: View {
                 Point(round: round.number + 1, team: "You", loadout: match.teamLoadout(team, in: round) ?? 0,
                       color: won ? Theme.win : Theme.loss),
                 Point(round: round.number + 1, team: "Them", loadout: match.teamLoadout(enemy, in: round) ?? 0,
-                      color: .white.opacity(0.28)),
+                      color: Theme.text.opacity(0.3)),
             ]
         }
         let spent = match.playedRounds.flatMap(\.players).filter { $0.id == me }.reduce(0) { $0 + $1.spent }
         let cheap = match.playedRounds.filter { [.eco, .force].contains(match.buy(of: team, in: $0)) }
-        VStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
+        VStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
                     SectionLabel("Loadout")
                     Spacer()
                     legend(Theme.win, "Your team")
-                    legend(.white.opacity(0.28), "Them")
+                    legend(Theme.text.opacity(0.3), "Them")
                 }
                 Chart(points) { point in
                     BarMark(x: .value("Round", "\(point.round)"), y: .value("Loadout", point.loadout))
@@ -315,17 +323,19 @@ struct EconomyTab: View {
                         .clipShape(.rect(cornerRadius: 2))
                 }
                 .chartXAxis {
-                    AxisMarks { _ in AxisValueLabel().font(.system(size: 8, weight: .bold)) }
+                    AxisMarks { _ in AxisValueLabel().font(.system(size: 9)).foregroundStyle(Theme.textDim) }
                 }
                 .chartYAxis {
                     AxisMarks(position: .leading, values: [0, 2000, 4000]) { value in
-                        AxisGridLine().foregroundStyle(.white.opacity(0.08))
-                        AxisValueLabel { Text("\((value.as(Int.self) ?? 0) / 1000)K").font(.system(size: 8, weight: .bold)) }
+                        AxisGridLine().foregroundStyle(Theme.hairline)
+                        AxisValueLabel {
+                            Text("\((value.as(Int.self) ?? 0) / 1000)K").font(.system(size: 10)).foregroundStyle(Theme.textDim)
+                        }
                     }
                 }
-                .frame(height: 170)
+                .frame(height: 200)
             }
-            .statCard()
+            .develop()
             HStack(spacing: 8) {
                 StatTileSmall(label: "You spent", value: String(format: "%.1fK", Double(spent) / 1000))
                 StatTileSmall(label: "Econ rating", value: StatText.number(mine.flatMap(match.econRating)))
@@ -337,7 +347,7 @@ struct EconomyTab: View {
     private func legend(_ color: Color, _ text: String) -> some View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(text.uppercased()).font(Theme.label(7)).tracking(0.8).foregroundStyle(Theme.textDim)
+            Text(text).font(.system(size: 12.5)).foregroundStyle(Theme.textDim)
         }
     }
 }

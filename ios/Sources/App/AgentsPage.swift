@@ -14,18 +14,20 @@ struct AgentsPage: View {
 
     var body: some View {
         let career = matches.career
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             if career.games == 0 {
                 EmptyScope()
             } else {
-                RoleSplit(lines: career.agents)
+                RoleSplit(lines: career.agents).develop()
                 if let main = career.agents.first {
                     NavigationLink(value: AgentRoute(id: main.key)) {
                         MainAgentCard(line: main)
                     }
                     .buttonStyle(PressableStyle())
+                    .padding(.top, 20)
+                    .develop(delay: 0.08)
                 }
-                list(career.agents)
+                list(career.agents).develop(delay: 0.16)
             }
         }
     }
@@ -41,7 +43,7 @@ struct AgentsPage: View {
     private func list(_ lines: [CareerStats.Line]) -> some View {
         let rows = sorted(lines)
         let most = lines.map(\.games).max() ?? 1
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 SectionLabel("All agents")
                 Spacer()
@@ -50,27 +52,26 @@ struct AgentsPage: View {
                         ForEach(Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                 } label: {
-                    HStack(spacing: 4) {
-                        Text(sort.rawValue.uppercased()).font(Theme.label(9)).tracking(1)
-                        Image(systemName: "chevron.down").font(.system(size: 8, weight: .heavy))
+                    HStack(spacing: 5) {
+                        Text(sort.rawValue)
+                        Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
                     }
-                    .foregroundStyle(Theme.textDim)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .eyebrow()
+                    .frame(height: 44)
+                    .contentShape(.rect)
                 }
             }
             ForEach(Array((showAll ? rows : Array(rows.prefix(Self.shortList))).enumerated()), id: \.element.id) { index, line in
                 NavigationLink(value: AgentRoute(id: line.key)) {
                     AgentRow(line: line, scale: Double(line.games) / Double(most), index: index)
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(RowPressStyle())
             }
             if rows.count > Self.shortList {
                 SeeAllButton(count: rows.count, expanded: $showAll)
             }
         }
-        .statCard()
+        .padding(.top, 16)
     }
 }
 
@@ -114,28 +115,29 @@ private struct RoleSplit: View {
                 let room = proxy.size.width - CGFloat(max(roles.count - 1, 0)) * 3
                 HStack(spacing: 3) {
                     ForEach(roles) { role in
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(role.color.gradient)
+                        Rectangle()
+                            .fill(role.color)
                             .frame(width: room * CGFloat(role.games) / CGFloat(total))
                     }
                 }
                 .scaleEffect(x: grown ? 1 : 0.02, anchor: .leading)
             }
-            .frame(height: 12)
-            HStack(alignment: .top, spacing: 12) {
+            .frame(height: 3)
+            HStack(alignment: .top, spacing: 18) {
                 ForEach(roles) { role in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(role.short.uppercased()).font(Theme.label(8)).tracking(1).foregroundStyle(role.color)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(role.short).smallEyebrow(role.color)
                         Text(role.games >= 3 ? "\(role.games) · \(Int((Double(role.wins) / Double(role.games) * 100).rounded()))%" : "\(role.games)")
-                            .font(.system(size: 13, weight: .heavy).monospacedDigit())
+                            .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(Theme.text)
                     }
                 }
                 Spacer(minLength: 0)
             }
         }
-        .statCard()
+        .statSection()
         .onAppear {
-            withAnimation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.1)) { grown = true }
+            withAnimation(.growIn.delay(0.25)) { grown = true }
         }
     }
 }
@@ -148,32 +150,34 @@ private struct MainAgentCard: View {
         let agent = matches.assets?.agent(line.key)
         HStack(alignment: .bottom, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("MAIN").font(Theme.label(9)).tracking(1.6).foregroundStyle(agent?.tint ?? Theme.accent)
-                Text((agent?.name ?? "Agent").uppercased())
-                    .font(Theme.display(40))
+                Text("Main").eyebrow()
+                Text(agent?.name ?? "Agent")
+                    .font(Theme.serif(44))
+                    .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 HStack(spacing: 6) {
                     Text("\(line.winRate)%").foregroundStyle(line.winRate >= 50 ? Theme.win : Theme.loss)
                     Text("· \(StatText.kd(line.kd)) K/D · \(StatText.number(line.performance)) PS").foregroundStyle(Theme.textDim)
                 }
-                .font(.system(size: 14, weight: .heavy).monospacedDigit())
+                .font(.system(size: 14, weight: .medium).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             }
-            .padding(16)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
             Spacer(minLength: 0)
             FillImage(url: agent?.portrait ?? agent?.icon, alignment: .top)
-                .frame(width: 120, height: 130)
+                .frame(width: 140, height: 152)
                 .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
         }
         .frame(maxWidth: .infinity)
         .background {
-            RadialGradient(colors: [(agent?.tint ?? Theme.violet).opacity(0.55), .clear], center: .bottomTrailing,
-                           startRadius: 5, endRadius: 240)
-                .clipShape(.rect(cornerRadius: Theme.cardRadius - 4))
+            RadialGradient(colors: [(agent?.tint ?? Theme.fallbackTier).opacity(0.3), .clear], center: .bottomTrailing,
+                           startRadius: 0, endRadius: 240)
         }
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.cardRadius - 4))
+        .galleryCard(radius: Theme.heroRadius)
+        .clipShape(.rect(cornerRadius: Theme.heroRadius))
     }
 }
 
@@ -185,26 +189,33 @@ private struct AgentRow: View {
 
     var body: some View {
         let agent = matches.assets?.agent(line.key)
-        HStack(spacing: 10) {
+        HStack(spacing: 14) {
             RemoteImage(url: agent?.icon)
-                .frame(width: 34, height: 34)
-                .background((agent?.tint ?? Theme.violet).opacity(0.25), in: .rect(cornerRadius: 9))
-                .clipShape(.rect(cornerRadius: 9))
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text((agent?.name ?? "Agent").uppercased()).font(Theme.label(10)).tracking(0.8)
-                    Text(StatText.wins(line.wins, line.games)).font(Theme.label(8)).foregroundStyle(Theme.textFaint)
+                .frame(width: 42, height: 42)
+                .background(Theme.surface)
+                .clipShape(.circle)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(agent?.name ?? "Agent")
+                        .font(Theme.serif(21))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    Text(StatText.wins(line.wins, line.games))
+                        .font(.system(size: 12.5).monospacedDigit())
+                        .foregroundStyle(Theme.textDim)
                 }
                 WinLossBar(wins: line.wins, losses: line.games - line.wins, scale: scale, delay: Double(index) * 0.04)
             }
             Text("\(line.winRate)%")
-                .font(.system(size: 14, weight: .heavy).monospacedDigit())
                 .foregroundStyle(line.winRate >= 50 ? Theme.win : Theme.loss)
-                .frame(width: 44, alignment: .trailing)
+                .frame(width: 46, alignment: .trailing)
             Text(StatText.kd(line.kd))
-                .font(.system(size: 14, weight: .heavy).monospacedDigit())
+                .foregroundStyle(Theme.text)
                 .frame(width: 40, alignment: .trailing)
         }
+        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+        .frame(height: 64)
         .contentShape(.rect)
+        .hairlineBelow()
     }
 }

@@ -13,13 +13,14 @@ struct BundlesView: View {
                     ScreenTitle(kicker: "Featured", title: "Bundles")
                         .padding(.top, 8)
                     if let snapshot = model.snapshot, !bundles.isEmpty {
-                        ForEach(bundles, id: \.id) { bundle in
+                        ForEach(Array(bundles.enumerated()), id: \.element.id) { index, bundle in
                             NavigationLink(value: bundle) {
                                 BundleCard(bundle: bundle, ends: snapshot.bundleEndsAt(bundle))
                                     .matchedTransitionSource(id: bundle.id, in: zoom)
                             }
                             .buttonStyle(PressableStyle())
                             .frame(maxHeight: 340)
+                            .develop(delay: Double(index) * 0.09)
                         }
                     } else {
                         ContentUnavailableView("No bundles loaded", systemImage: "shippingbox",
@@ -45,38 +46,34 @@ private struct BundleCard: View {
     @Environment(AppModel.self) private var model
     let bundle: FeaturedBundle
     let ends: Date
-    @State private var shown = false
 
     var body: some View {
         let info = model.catalog?.bundle(bundle.dataAssetID)
         ZStack(alignment: .bottomLeading) {
             BundleArt(bundle: bundle, info: info)
-            LinearGradient(colors: [.clear, Theme.ink.opacity(0.92)], startPoint: .center, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 6) {
-                Text((info?.name ?? model.catalog?.collectionName(of: bundle) ?? "New bundle").uppercased())
-                    .font(Theme.display(34))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                HStack {
+            LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Theme.ground.opacity(0.94), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(timeLeft(until: ends)) left").eyebrow()
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(info?.name ?? model.catalog?.collectionName(of: bundle) ?? "New bundle")
+                        .font(Theme.serif(38))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Spacer(minLength: 0)
                     if let cost = bundle.discountedCost ?? bundle.baseCost {
-                        PriceTag(amount: cost, original: bundle.baseCost)
-                            .foregroundStyle(.white)
+                        VPPrice(amount: cost, size: 17, original: bundle.baseCost)
+                            .fixedSize()
                     }
-                    Spacer()
-                    Text("Ends in \(ends, style: .relative)")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.textDim)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 14)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(.rect(cornerRadius: Theme.cardRadius))
-        .glassEffect(.clear, in: .rect(cornerRadius: Theme.cardRadius))
-        .scaleEffect(shown ? 1 : 0.92)
-        .opacity(shown ? 1 : 0)
-        .onAppear { withAnimation(.spring(response: 0.55, dampingFraction: 0.8)) { shown = true } }
+        .clipShape(.rect(cornerRadius: Theme.heroRadius))
+        .overlay(RoundedRectangle(cornerRadius: Theme.heroRadius).strokeBorder(Theme.hairline, lineWidth: 1))
     }
 }
 
@@ -92,16 +89,16 @@ struct BundleArt: View {
             BannerImage(url: art, height: height)
         } else {
             let skin = bundle.items.first { $0.kind == .skin }.flatMap { model.catalog?.skin($0.itemID) }
-            let color = skin.map { model.catalog.tierColor($0.levelID) } ?? Theme.accent
+            let color = skin.map { model.catalog.tierColor($0.levelID) } ?? Theme.fallbackTier
             ZStack {
-                RadialGradient(colors: [color.opacity(0.55), .clear], center: .init(x: 0.5, y: 0.4),
+                Theme.surface
+                RadialGradient(colors: [color.opacity(0.3), .clear], center: .init(x: 0.5, y: 0.4),
                                startRadius: 8, endRadius: 220)
                 RemoteImage(url: skin?.icon)
                     .padding(.horizontal, 36)
                     .padding(.top, 20)
                     .padding(.bottom, 64)
-                    .rotationEffect(.degrees(-8))
-                    .shadow(color: color.opacity(0.6), radius: 20)
+                    .shadow(color: .black.opacity(0.5), radius: 14, y: 12)
             }
             .frame(maxWidth: .infinity)
             .frame(height: height)
@@ -114,97 +111,121 @@ struct BundleDetailView: View {
     let bundle: FeaturedBundle
 
     var body: some View {
-        let info = model.catalog?.bundle(bundle.dataAssetID)
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                BundleArt(bundle: bundle, info: info, height: 230)
-                    .clipShape(.rect(cornerRadius: Theme.cardRadius))
-                VStack(alignment: .leading, spacing: 6) {
-                    Text((info?.name ?? model.catalog?.collectionName(of: bundle) ?? "New bundle").uppercased())
-                        .font(Theme.display(44))
-                    if let cost = bundle.discountedCost ?? bundle.baseCost {
-                        PriceTag(amount: cost, original: bundle.baseCost,
-                                 font: .system(size: 22, weight: .heavy).monospacedDigit())
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                VStack(alignment: .leading, spacing: 0) {
+                    if bundle.items.isEmpty {
+                        Text("Riot didn't list the contents of this bundle.")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.textDim)
+                            .padding(.top, 18)
+                    }
+                    ForEach(Array(bundle.items.enumerated()), id: \.offset) { index, item in
+                        row(item).develop(delay: 0.12 + Double(min(index, 7)) * 0.07)
                     }
                 }
-                if bundle.items.isEmpty {
-                    Text("Riot didn't list the contents of this bundle.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.textDim)
-                }
-                ForEach(Array(bundle.items.enumerated()), id: \.offset) { _, item in
-                    row(item)
-                }
+                .padding(.horizontal, Theme.gutter)
             }
-            .padding(.horizontal, Theme.gutter)
             .padding(.bottom, 40)
         }
         .scrollIndicators(.hidden)
+        .ignoresSafeArea(edges: .top)
         .background(PageBackground())
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    @ViewBuilder private func row(_ item: BundleItem) -> some View {
-        if item.kind == .skin {
-            NavigationLink(value: SkinRoute(levelID: item.itemID, price: item.discountedPrice, original: item.basePrice)) {
-                rowBody(item, name: model.catalog?.skin(item.itemID)?.name, icon: model.catalog?.skin(item.itemID)?.icon,
-                        color: model.catalog.tierColor(item.itemID), owned: model.isOwned(item.itemID))
+    private var header: some View {
+        let info = model.catalog?.bundle(bundle.dataAssetID)
+        return ZStack(alignment: .bottomLeading) {
+            BundleArt(bundle: bundle, info: info, height: 360)
+            LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: Theme.ground, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 2) {
+                if let ends = model.snapshot?.bundleEndsAt(bundle) {
+                    Text("\(timeLeft(until: ends)) left").eyebrow()
+                }
+                Text(info?.name ?? model.catalog?.collectionName(of: bundle) ?? "New bundle")
+                    .font(Theme.serif(52))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                if let cost = bundle.discountedCost ?? bundle.baseCost {
+                    VPPrice(amount: cost, size: 20, original: bundle.baseCost)
+                }
             }
-            .buttonStyle(PressableStyle())
-        } else {
-            let info = model.catalog?.item(item.itemID)
-            rowBody(item, name: info?.name, icon: info?.icon, color: Theme.fallbackTier, owned: false)
+            .padding(.horizontal, Theme.gutter)
+            .padding(.bottom, 14)
         }
     }
 
-    private func rowBody(_ item: BundleItem, name: String?, icon: URL?, color: Color, owned: Bool) -> some View {
+    @ViewBuilder private func row(_ item: BundleItem) -> some View {
+        if item.kind == .skin {
+            let skin = model.catalog?.skin(item.itemID)
+            NavigationLink(value: SkinRoute(levelID: item.itemID, price: item.discountedPrice, original: item.basePrice)) {
+                rowBody(item, name: skin?.name, icon: skin?.icon, owned: model.isOwned(item.itemID))
+            }
+            .buttonStyle(RowPressStyle())
+        } else {
+            let info = model.catalog?.item(item.itemID)
+            rowBody(item, name: info?.name, icon: info?.icon, owned: false)
+        }
+    }
+
+    private func rowBody(_ item: BundleItem, name: String?, icon: URL?, owned: Bool) -> some View {
         let isNew = name == nil
-        let color = isNew ? Theme.newItem : color
         return HStack(spacing: 14) {
             Group {
                 if isNew {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.system(size: 22))
                         .foregroundStyle(Theme.newItem)
-                        .symbolEffect(.pulse, options: .repeat(.continuous))
                 } else {
                     RemoteImage(url: icon)
                 }
             }
-            .frame(width: item.kind == .skin ? 110 : 56, height: 56)
-            .shadow(color: color.opacity(0.5), radius: 10)
-            VStack(alignment: .leading, spacing: 4) {
+            .frame(width: 104, height: 50)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(name ?? "New item")
-                    .font(.subheadline.weight(.bold))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.text)
                     .lineLimit(2)
-                Text(isNew ? "\(kindLabel(item.kind)) · DETAILS COMING SOON" : owned ? "\(kindLabel(item.kind)) · OWNED" : kindLabel(item.kind))
-                    .font(Theme.label(9)).tracking(1.2)
-                    .foregroundStyle(isNew ? Theme.newItem : owned ? Theme.owned : Theme.textFaint)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                HStack(spacing: 0) {
+                    Text(kindLabel(item.kind)).foregroundStyle(Theme.textDim)
+                    if isNew {
+                        Text(" · details coming soon").foregroundStyle(Theme.newItem)
+                    } else if owned {
+                        Text(" · owned").foregroundStyle(Theme.owned)
+                    }
+                }
+                .font(.system(size: 12.5))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             }
-            Spacer()
+            Spacer(minLength: 8)
             if item.discountedPrice == 0 && item.basePrice > 0 {
-                Text("FREE").font(Theme.label(11)).foregroundStyle(Theme.accent)
+                Text("Free")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.win)
             } else {
-                PriceTag(amount: item.discountedPrice, original: item.basePrice,
-                         font: .system(size: 14, weight: .heavy).monospacedDigit())
+                VPPrice(amount: item.discountedPrice, size: 14, original: item.basePrice)
+                    .fixedSize()
             }
         }
-        .foregroundStyle(.white)
-        .padding(12)
-        .glassEffect(.regular.tint(color.opacity(isNew ? 0.16 : 0.08)), in: .rect(cornerRadius: Theme.chipRadius + 4))
+        .frame(minHeight: 78)
+        .contentShape(.rect)
+        .hairlineBelow()
     }
 
     private func kindLabel(_ kind: ItemKind) -> String {
         switch kind {
-        case .skin: "WEAPON SKIN"
-        case .buddy: "GUN BUDDY"
-        case .spray: "SPRAY"
-        case .card: "PLAYER CARD"
-        case .title: "PLAYER TITLE"
-        case .flex: "FLEX"
-        case .other: "ITEM"
+        case .skin: "Weapon skin"
+        case .buddy: "Gun buddy"
+        case .spray: "Spray"
+        case .card: "Player card"
+        case .title: "Player title"
+        case .flex: "Flex"
+        case .other: "Item"
         }
     }
 }
