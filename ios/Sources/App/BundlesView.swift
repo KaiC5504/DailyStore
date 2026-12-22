@@ -4,10 +4,11 @@ import ValorantCore
 struct BundlesView: View {
     @Environment(AppModel.self) private var model
     @Namespace private var zoom
+    @State private var path = NavigationPath()
 
     var body: some View {
         let bundles = model.snapshot?.storefront.bundles ?? []
-        NavigationStack {
+        NavigationStack(path: $path) {
             FitPage(minHeight: CGFloat(110 + bundles.count * 170), refresh: { await model.refresh(force: true) }) {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenTitle(kicker: "Featured", title: "Bundles")
@@ -39,6 +40,13 @@ struct BundlesView: View {
             }
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
+        #if DEBUG
+        .task(id: model.catalog?.clientVersion) {
+            let index = UserDefaults.standard.integer(forKey: "DemoBundle") - 1
+            guard path.isEmpty, model.catalog != nil, bundles.indices.contains(index) else { return }
+            path.append(bundles[index])
+        }
+        #endif
     }
 }
 

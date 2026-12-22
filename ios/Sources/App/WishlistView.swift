@@ -144,15 +144,7 @@ struct WishlistView: View {
                             .foregroundStyle(Theme.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        HStack(spacing: 0) {
-                            if let tier {
-                                Text(tier.name).foregroundStyle(Theme.tierText(tier.color))
-                                if !name.weapon.isEmpty { Text(" · ") }
-                            }
-                            Text(name.weapon)
-                            if inStore { Text(" · in store today").foregroundStyle(Theme.text) }
-                            if owned { Text(" · owned").foregroundStyle(Theme.owned) }
-                        }
+                        details(tier: tier, weapon: name.weapon, inStore: inStore, owned: owned)
                         .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textDim)
                         .lineLimit(1)
@@ -176,5 +168,16 @@ struct WishlistView: View {
         }
         .frame(height: 78)
         .hairlineBelow()
+    }
+
+    /// One text, so a long line shrinks evenly instead of piece by piece.
+    private func details(tier: ContentTier?, weapon: String, inStore: Bool, owned: Bool) -> Text {
+        var parts: [Text] = []
+        if let tier { parts.append(Text(tier.name).foregroundStyle(Theme.tierText(tier.color))) }
+        if !weapon.isEmpty { parts.append(Text(weapon)) }
+        if inStore { parts.append(Text("in store today").foregroundStyle(Theme.text)) }
+        if owned { parts.append(Text("owned").foregroundStyle(Theme.owned)) }
+        guard let first = parts.first else { return Text(verbatim: "") }
+        return parts.dropFirst().reduce(first) { Text("\($0) · \($1)") }
     }
 }

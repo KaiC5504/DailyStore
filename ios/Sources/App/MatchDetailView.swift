@@ -150,28 +150,27 @@ struct PerformanceCard: View {
 
     var body: some View {
         let agent = matches.assets?.agent(player.agent)
-        HStack(alignment: .bottom, spacing: 0) {
+        HStack(alignment: .bottom, spacing: 12) {
             FillImage(url: agent?.portrait ?? agent?.icon, alignment: .top)
                 .frame(width: 104, height: 172)
                 .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
             VStack(alignment: .leading, spacing: 8) {
                 SectionLabel(title)
-                Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 10) {
                     GridRow {
-                        StatCell(label: match.ratingLabel, value: "\(match.rating(player))")
-                        StatCell(label: "K / D / A", value: "\(player.kills)/\(player.deaths)/\(player.assists)")
-                        StatCell(label: "HS", value: match.headshotPercent(player).map { "\($0)%" } ?? "–")
+                        StatCell(label: match.ratingLabel, value: "\(match.rating(player))").fillsColumn()
+                        StatCell(label: "K / D / A", value: "\(player.kills)/\(player.deaths)/\(player.assists)").fillsColumn()
+                        StatCell(label: "HS", value: match.headshotPercent(player).map { "\($0)%" } ?? "–").fillsColumn()
                     }
                     GridRow {
-                        StatCell(label: "ADR", value: match.adr(player).map(String.init) ?? "–")
-                        StatCell(label: "First kills", value: match.hasRounds ? "\(match.firstBloods(player))" : "–")
-                        StatCell(label: "KAST", value: match.kast(player).map { "\($0)%" } ?? "–")
+                        StatCell(label: "ADR", value: match.adr(player).map(String.init) ?? "–").fillsColumn()
+                        StatCell(label: "First kills", value: match.hasRounds ? "\(match.firstBloods(player))" : "–").fillsColumn()
+                        StatCell(label: "KAST", value: match.kast(player).map { "\($0)%" } ?? "–").fillsColumn()
                     }
                 }
             }
             .padding(.vertical, 14)
             .padding(.trailing, 14)
-            Spacer(minLength: 0)
         }
         .background {
             RadialGradient(colors: [(agent?.tint ?? Theme.fallbackTier).opacity(0.3), .clear], center: .bottomLeading,
@@ -225,6 +224,7 @@ private struct RoundChip: View {
             Image(systemName: round.symbol)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(color)
+                .frame(height: 18)
         }
         .frame(width: 44, height: 60)
         .overlay(alignment: .bottom) { color.frame(height: 2) }

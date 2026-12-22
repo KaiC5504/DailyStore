@@ -70,6 +70,9 @@ CHECK_SHOTS = (
     ("23-match-scoreboard", 14, "-DemoTab matches -DemoMatch 1 -DemoMatchTab scoreboard"),
     ("24-match-duels", 14, "-DemoTab matches -DemoMatch 1 -DemoMatchTab duels"),
     ("25-match-economy", 14, "-DemoTab matches -DemoMatch 1 -DemoMatchTab economy"),
+    ("26-bundle-detail", 12, "-DemoTab bundles -DemoBundle 1"),
+    ("27-agent-maps", 14, "-DemoTab matches -DemoSection agents -DemoAgent 1 -DemoPageTab Maps"),
+    ("28-map-sites", 14, "-DemoTab matches -DemoSection maps -DemoMap 1 -DemoPageTab Sites"),
     ("09-widgets", 8, "-DemoWidgets YES"),
 )
 

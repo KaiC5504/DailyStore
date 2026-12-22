@@ -33,6 +33,9 @@ struct AgentPage: View {
             .padding(.bottom, 110)
             .animation(.smooth, value: tab)
         }
+        #if DEBUG
+        .task { if let start = UserDefaults.standard.string(forKey: "DemoPageTab").flatMap(Tab.init) { tab = start } }
+        #endif
         .scrollIndicators(.hidden)
         .background(PageBackground())
     }
@@ -70,16 +73,16 @@ struct AgentPage: View {
 
     private func stats(_ career: CareerStats) -> some View {
         VStack(spacing: 20) {
-            Grid(alignment: .leading, horizontalSpacing: 34, verticalSpacing: 16) {
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 16) {
                 GridRow {
-                    StatCell(label: "K/D", value: StatText.kd(career.kd), size: 36)
-                    StatCell(label: "Avg PS", value: StatText.number(career.performance), size: 36)
-                    StatCell(label: "HS%", value: StatText.percent(career.shots.percent(\.head)), size: 36)
+                    StatCell(label: "K/D", value: StatText.kd(career.kd), size: 36).fillsColumn()
+                    StatCell(label: "Avg PS", value: StatText.number(career.performance), size: 36).fillsColumn()
+                    StatCell(label: "HS%", value: StatText.percent(career.shots.percent(\.head)), size: 36).fillsColumn()
                 }
                 GridRow {
-                    StatCell(label: "ADR", value: StatText.number(career.adr), size: 36)
-                    StatCell(label: "KAST", value: StatText.percent(career.kast), size: 36)
-                    StatCell(label: "FK · FD", value: "\(career.firstKills) · \(career.firstDeaths)", size: 36)
+                    StatCell(label: "ADR", value: StatText.number(career.adr), size: 36).fillsColumn()
+                    StatCell(label: "KAST", value: StatText.percent(career.kast), size: 36).fillsColumn()
+                    StatCell(label: "FK · FD", value: "\(career.firstKills) · \(career.firstDeaths)", size: 36).fillsColumn()
                 }
             }
             .statSection()

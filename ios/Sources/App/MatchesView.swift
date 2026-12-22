@@ -190,9 +190,11 @@ struct ScopeMenu: View {
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
             }
             .eyebrow()
-            .frame(minHeight: 28)
+            .frame(height: 44)
             .contentShape(.rect)
         }
+        // A full-size tap target that takes only the eyebrow's own height, so the title lines up with other tabs.
+        .padding(.vertical, -15)
     }
 
     /// The archive's queues, plus the chosen one even when no game of it is saved yet.

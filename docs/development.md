@@ -62,7 +62,7 @@ Screenshot names: `01-first-launch` (real, signed-out), then demo mode `02-today
 `10-wishlist-owned` (search "Reaver", owned tags), `11-matches`, `12-match-detail`,
 `13-round` (round 7 sheet), `14-player` (6th scoreboard row), `15-deathmatch`, `16-overview`,
 `17-agents`, `18-maps`, `19-guns`, `20-rounds`, `21-agent`, `22-map`, `23-match-scoreboard`,
-`24-match-duels`, `25-match-economy`.
+`24-match-duels`, `25-match-economy`, `26-bundle-detail`, `27-agent-maps`, `28-map-sites`.
 
 ## Local tests
 

@@ -72,9 +72,14 @@ private struct BuyColumns: View {
                             .font(Theme.serif(26))
                             .foregroundStyle(Theme.text)
                         Rectangle()
-                            .fill(Theme.text.opacity(rate >= 50 ? 1 : 0.4))
-                            .frame(height: max(CGFloat(rate) * 1.1, 2))
-                            .scaleEffect(y: grown ? 1 : 0.02, anchor: .bottom)
+                            .fill(Theme.surface)
+                            .overlay(alignment: .bottom) {
+                                Rectangle()
+                                    .fill(Theme.text.opacity(rate >= 50 ? 1 : 0.4))
+                                    .frame(height: max(CGFloat(rate), 2))
+                                    .scaleEffect(y: grown ? 1 : 0.02, anchor: .bottom)
+                            }
+                            .frame(width: 20, height: 100)
                             .animation(.growIn.delay(0.25 + Double(index) * 0.06), value: grown)
                         Text(buy.name).smallEyebrow()
                         Text(StatText.record(buy.tally)).font(.system(size: 12).monospacedDigit())

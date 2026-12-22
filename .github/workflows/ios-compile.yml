@@ -123,6 +123,9 @@ jobs:
           shoot 23-match-scoreboard 14 -DemoTab matches -DemoMatch 1 -DemoMatchTab scoreboard
           shoot 24-match-duels 14 -DemoTab matches -DemoMatch 1 -DemoMatchTab duels
           shoot 25-match-economy 14 -DemoTab matches -DemoMatch 1 -DemoMatchTab economy
+          shoot 26-bundle-detail 12 -DemoTab bundles -DemoBundle 1
+          shoot 27-agent-maps 14 -DemoTab matches -DemoSection agents -DemoAgent 1 -DemoPageTab Maps
+          shoot 28-map-sites 14 -DemoTab matches -DemoSection maps -DemoMap 1 -DemoPageTab Sites
           shoot 09-widgets 8 -DemoWidgets YES
           ls -la shots
 

@@ -31,7 +31,8 @@ private struct HitsSection: View {
             VStack(alignment: .leading, spacing: 0) {
                 SectionLabel("Hits")
                     .padding(.bottom, 4)
-                ForEach(parts, id: \.0) { name, percent in
+                ForEach(parts.indices, id: \.self) { index in
+                    let (name, percent) = parts[index]
                     let leading = percent != nil && percent == top
                     HStack(alignment: .firstTextBaseline) {
                         Text(name)
@@ -43,7 +44,10 @@ private struct HitsSection: View {
                             .foregroundStyle(leading ? Theme.win : Theme.text)
                     }
                     .frame(height: 52)
-                    .hairlineBelow()
+                    // The section's own hairline closes the last row.
+                    .overlay(alignment: .bottom) {
+                        if index < parts.count - 1 { Rectangle().fill(Theme.hairline).frame(height: 1) }
+                    }
                 }
             }
         }

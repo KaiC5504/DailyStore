@@ -44,8 +44,8 @@ enum Theme {
     static let ability = Color(red: 0.78, green: 0.61, blue: 0.95)
     static let gold = Color(red: 0.95, green: 0.76, blue: 0.31)
     /// The hit figure's second and third most-hit parts; the most-hit part is `win`.
-    static let hitMid = Color(red: 0.42, green: 0.39, blue: 0.5)
-    static let hitLow = Color(red: 0.24, green: 0.22, blue: 0.31)
+    static let hitMid = Color(rgbaHex: "7D7972")
+    static let hitLow = Color(rgbaHex: "45433F")
 }
 
 extension Color {

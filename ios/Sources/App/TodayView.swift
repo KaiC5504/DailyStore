@@ -247,6 +247,7 @@ private struct HeroTile: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(info.name.collection)
                         .font(Theme.serif(30))
+                        .lineHeight(.multiple(factor: 1))
                         .foregroundStyle(Theme.text)
                         .lineLimit(2)
                         .minimumScaleFactor(0.6)
@@ -254,6 +255,7 @@ private struct HeroTile: View {
                         Text(info.name.weapon)
                             .font(.system(size: 13))
                             .foregroundStyle(Theme.textDim)
+                            .padding(.top, 5)
                     }
                 }
                 Spacer(minLength: 0)

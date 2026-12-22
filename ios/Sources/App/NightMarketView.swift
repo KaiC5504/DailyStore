@@ -138,7 +138,7 @@ private struct NightCard: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay {
-                RoundedRectangle(cornerRadius: Theme.tileRadius)
+                RoundedRectangle(cornerRadius: Theme.cardRadius - 8)
                     .strokeBorder(Theme.hairline, lineWidth: 1)
                     .padding(8)
             }

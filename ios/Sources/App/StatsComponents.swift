@@ -155,6 +155,11 @@ struct SeeAllButton: View {
 }
 
 extension View {
+    /// An equal share of a grid row, so the columns spread across the full width.
+    func fillsColumn() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     /// Tighter than `eyebrow`, for labels over numbers that sit three or four to a row.
     func smallEyebrow(_ color: Color = Theme.textDim) -> some View {
         font(.system(size: 10.5, weight: .semibold))

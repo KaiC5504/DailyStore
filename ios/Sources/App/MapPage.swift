@@ -32,6 +32,9 @@ struct MapPage: View {
             .padding(.bottom, 110)
             .animation(.smooth, value: tab)
         }
+        #if DEBUG
+        .task { if let start = UserDefaults.standard.string(forKey: "DemoPageTab").flatMap(Tab.init) { tab = start } }
+        #endif
         .scrollIndicators(.hidden)
         .background(PageBackground())
     }
@@ -58,7 +61,7 @@ struct MapPage: View {
         .background {
             ZStack {
                 FillImage(url: map?.splash)
-                LinearGradient(colors: [.clear, Theme.ground.opacity(0.9)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Theme.ground.opacity(0.2), Theme.ground.opacity(0.92)], startPoint: .top, endPoint: .bottom)
             }
         }
         .clipShape(.rect(cornerRadius: Theme.heroRadius))

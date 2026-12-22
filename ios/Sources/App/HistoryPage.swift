@@ -264,6 +264,7 @@ struct RRTrend: View {
                     .symbolSize(36)
             }
         }
+        .chartXScale(range: .plotDimension(endPadding: 5))
         .chartYScale(domain: domain)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)

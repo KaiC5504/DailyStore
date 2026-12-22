@@ -221,7 +221,7 @@ struct DuelBars: View {
         let most = max(duels.map { max($0.kills, $0.deaths) }.max() ?? 1, 1)
         VStack(spacing: 0) {
             HStack {
-                Spacer().frame(width: 126)
+                Spacer().frame(width: 134)
                 Text("Kills").smallEyebrow(Theme.win).frame(maxWidth: .infinity, alignment: .trailing)
                 Text("·").foregroundStyle(Theme.textFaint)
                 Text("Deaths").smallEyebrow(Theme.loss).frame(maxWidth: .infinity, alignment: .leading)
@@ -260,7 +260,6 @@ struct DuelBars: View {
         GeometryReader { proxy in
             let width = (proxy.size.width - 22) * CGFloat(count) / CGFloat(most)
             HStack(spacing: 4) {
-                if leading { Spacer(minLength: 0).frame(width: 0) }
                 if !leading { Spacer(minLength: 0) }
                 if !leading { label(count) }
                 Rectangle().fill(color).frame(width: max(width, count > 0 ? 4 : 0), height: 3)

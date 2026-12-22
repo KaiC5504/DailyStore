@@ -134,6 +134,7 @@ struct SkinDetailView: View {
             TierBadge(tier: tier)
             Text(name.collection)
                 .font(Theme.serif(46))
+                .lineHeight(.multiple(factor: 1))
                 .foregroundStyle(Theme.text)
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
@@ -141,6 +142,7 @@ struct SkinDetailView: View {
                 Text(name.weapon)
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.textDim)
+                    .padding(.top, 8)
             }
             if skin == nil, model.catalog != nil {
                 Label("Details coming soon", systemImage: "sparkles")
